@@ -9,8 +9,12 @@ import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
+import android.view.Gravity
 import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.TextView
 import android.webkit.ConsoleMessage
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -21,6 +25,7 @@ import android.webkit.WebViewClient
 /** Full-screen WebView running XLR, fed by the Go core. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var status: TextView
     private val ui = Handler(Looper.getMainLooper())
     private val url = "http://localhost:${Config.PORT}/"
 
@@ -50,17 +55,32 @@ class MainActivity : Activity() {
                 // The core's server may not be listening yet; retry the page itself only.
                 if (req.isForMainFrame) ui.postDelayed({ web.loadUrl(url) }, 3000)
             }
+
+            // The WebView renderer can die (out of memory on 1 GB sticks, GPU trouble). Without
+            // this the whole app is killed with it; instead rebuild the activity and carry on.
+            override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
+                Log.e("XiboWeb", "renderer gone, crashed=${detail.didCrash()}; recreating")
+                (web.parent as? FrameLayout)?.removeView(web) // onDestroy destroys it
+                ui.post { recreate() }
+                return true
+            }
         }
-        setContentView(web)
+        status = TextView(this).apply {
+            setBackgroundColor(0xAA000000.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(24, 12, 24, 12)
+            text = "Starting..."
+        }
+        setContentView(FrameLayout(this).apply {
+            addView(web)
+            addView(status, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START))
+        })
+        Core.showStatus = { s -> ui.post { status.text = s ?: ""; status.visibility = if (s == null) View.GONE else View.VISIBLE } }
 
         Core.push = { js -> ui.post { web.evaluateJavascript(js, null) } }
         Core.screenshot = ::grabScreen
         Thread {
-            try {
-                Core.start(applicationContext)
-            } catch (e: Exception) {
-                Log.e("XiboCore", "core failed to start", e)
-            }
+            Core.start(applicationContext)
             ui.post { web.loadUrl(url) }
         }.start()
     }
@@ -92,6 +112,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         Core.push = null
         Core.screenshot = null
+        Core.showStatus = null
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }
