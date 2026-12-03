@@ -6,6 +6,11 @@ Wants=xibo-core.service
 Conflicts=getty@tty1.service
 After=getty@tty1.service
 
+# After 5 crashes in 10 min, report a fault to the CMS and retry after a pause.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+OnFailure=xibo-player-fault@%n.service
+
 [Service]
 User=xibo
 PAMName=login

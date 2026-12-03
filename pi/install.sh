@@ -46,7 +46,7 @@ install -d /opt/xibo-player /etc/xibo-player
 install -d -o xibo -g xibo /var/lib/xibo-player/library
 install -m 755 xibo-player xibo-kiosk /opt/xibo-player/
 rm -rf /opt/xibo-player/web && cp -r web /opt/xibo-player/web
-install -m 644 systemd/xibo-core.service systemd/xibo-kiosk.service /etc/systemd/system/
+install -m 644 systemd/xibo-core.service systemd/xibo-kiosk.service systemd/xibo-player-fault@.service /etc/systemd/system/
 
 if [ ! -f $CFG ]; then
   CMS_URL=$CMS_URL CMS_KEY=$CMS_KEY NAME=$NAME python3 -c 'import json, os; print(json.dumps({
