@@ -31,7 +31,10 @@ adb shell appops set org.xibo.player SYSTEM_ALERT_WINDOW allow
 adb shell am start -n org.xibo.player/.ConfigActivity --es cmsUrl https://cms.example.com --es serverKey KEY --es displayName Lobby
 ```
 
-Then authorise the display in the CMS. Press Menu on the remote to reopen the settings.
+Easiest setup: on first start the player shows an activation code. In the CMS go to Displays > Add Display,
+enter the code, and the player connects by itself (it uses Xibo's hosted activation service at
+auth.signlicence.co.uk, like the official players). Entering the address and key by hand still works on the
+same screen. Press Menu on the remote to reopen it.
 
 ## Not in v1
 
