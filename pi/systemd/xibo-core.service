@@ -8,8 +8,8 @@ User=xibo
 ExecStart=/opt/xibo-player/xibo-player -config /etc/xibo-player/config.json -web-dir /opt/xibo-player/web
 Restart=always
 RestartSec=5
-# The core writes hardwareKey/xmrChannel back to its config and needs the library.
-ReadWritePaths=/etc/xibo-player /var/lib/xibo-player
+# Identity (hardwareKey, xmrChannel) and media live in the library dir; config stays read-only.
+ReadWritePaths=/var/lib/xibo-player
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes

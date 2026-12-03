@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Stand-in for the Go core's HTTP side, for bench-testing the kiosk browser on a Pi
-before (or without) a CMS. Serves the same routes the core does: /player/, /files/,
+before (or without) a CMS. Serves the same routes the core does: / (web dir), /files/,
 /info, /events (SSE) and accepts POST /stats, /faults, /trigger...
 
 It plays one generated layout: an image, an HTML text widget and a video side by side.
 
   python3 fake-core.py --web-dir ../web/dist --video sample-1080p.mp4 [--image photo.jpg]
 
-Then open http://127.0.0.1:9696/player/ in the browser under test.
+Then open http://127.0.0.1:9696/ in the browser under test.
 Stdlib only, so it runs on Raspberry Pi OS Lite as-is.
 """
 import argparse, json, os, shutil, tempfile, time
@@ -67,7 +67,7 @@ def main():
     class H(SimpleHTTPRequestHandler):
         def translate_path(self, path):
             path = path.split("?", 1)[0]
-            for prefix, root in (("/player/", web), ("/files/", lib)):
+            for prefix, root in (("/files/", lib), ("/", web)):
                 if path.startswith(prefix):
                     self.directory = root
                     return super().translate_path("/" + path[len(prefix):])
@@ -109,7 +109,7 @@ def main():
             super().end_headers()
 
     host, port = args.listen.rsplit(":", 1)
-    print(f"library {lib}\nopen http://{args.listen}/player/", flush=True)
+    print(f"library {lib}\nopen http://{args.listen}/", flush=True)
     ThreadingHTTPServer((host, int(port)), H).serve_forever()
 
 

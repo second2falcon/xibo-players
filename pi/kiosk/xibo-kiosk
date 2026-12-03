@@ -3,7 +3,7 @@
 # Settings come from /etc/xibo-player/kiosk.env (BROWSER, URL, EXTRA_FLAGS).
 set -eu
 BROWSER=${BROWSER:-chromium}
-URL=${URL:-http://127.0.0.1:9696/player/}
+URL=${URL:-http://127.0.0.1:9696/}
 
 # Wait for the core's HTTP server so the browser never shows an error page.
 i=0

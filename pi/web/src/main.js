@@ -1,5 +1,5 @@
-// Browser host for XLR on the Pi. The Go core (core/cmd/xibo-player) serves this page at
-// /player/ and pushes the layout loop over SSE at /events; there is no IPC like Electron has.
+// Browser host for XLR on the Pi. The Go core (core/cmd/xibo-player) serves this page
+// at / and pushes the layout loop over SSE at /events; there is no IPC like Electron has.
 import XiboLayoutRenderer, { ConsumerPlatform } from '@xibosignage/xibo-layout-renderer';
 import '@xibosignage/xibo-layout-renderer/dist/styles.css';
 

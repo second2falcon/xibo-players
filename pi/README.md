@@ -8,16 +8,16 @@ No desktop, no Electron: one Go daemon plus one full-screen browser.
  ├─ xibo-core.service   /opt/xibo-player/xibo-player  (Go core, ../core)
  │    XMDS + XMR, downloads, schedule  →  HTTP on 127.0.0.1:9696
  │      /files/*   library (layouts, media, widget HTML)
- │      /player/   this folder's web/ bundle (XLR)
+ │      /          this folder's web/ bundle (XLR)
  │      /events    SSE: "layouts" {loop, unique, overlays}, "control", "xmr"
- └─ xibo-kiosk.service  cage + Chromium (or cog) on tty1 → http://127.0.0.1:9696/player/
+ └─ xibo-kiosk.service  cage + Chromium (or cog) on tty1 → http://127.0.0.1:9696/
 ```
 
-The page in `web/` is a ~50-line host for Xibo's layout renderer (XLR): it subscribes to
+The page in `web/` is a ~70-line host for Xibo's layout renderer (XLR): it subscribes to
 `/events`, feeds the loop to XLR, forwards `/trigger` and `/duration/*` control calls, and
 posts XLR's proof-of-play and faults back to `/stats` and `/faults`.
 
-## Build (dev machine, needs Go and Node)
+## Build (dev machine, needs Go 1.26+ and Node)
 
 ```sh
 ./build.sh                 # out/xibo-pi-arm64.tar.gz and out/xibo-pi-armhf.tar.gz
@@ -38,9 +38,9 @@ Authorise the display in the CMS. It registers as `clientType=linux`, so the CMS
 
 | Path | What |
 |---|---|
-| `/etc/xibo-player/config.json` | CMS URL/key, name, library dir. Owned by `xibo`, mode 600; the core writes hardwareKey/xmrChannel back to it. |
+| `/etc/xibo-player/config.json` | CMS URL/key, name, library dir. root:xibo, mode 640 (holds the CMS key). |
 | `/etc/xibo-player/kiosk.env` | `BROWSER=chromium` or `cog`, extra browser flags. |
-| `/var/lib/xibo-player/library` | Downloaded media. |
+| `/var/lib/xibo-player/library` | Downloaded media, plus `.identity.json` (hardwareKey, xmrChannel). |
 | `journalctl -u xibo-core -u xibo-kiosk` | Logs. |
 
 The installer also turns off console blanking, the boot splash and cursor, and adds zram swap

@@ -53,7 +53,7 @@ if [ ! -f $CFG ]; then
     "cmsUrl": os.environ["CMS_URL"], "cmsKey": os.environ["CMS_KEY"],
     "displayName": os.environ["NAME"], "libraryDir": "/var/lib/xibo-player/library"}, indent=2))' > $CFG
 fi
-chown xibo:xibo /etc/xibo-player $CFG && chmod 600 $CFG  # holds the CMS key; core writes back to it
+chown root:xibo $CFG && chmod 640 $CFG  # holds the CMS key
 [ -f /etc/xibo-player/kiosk.env ] || install -m 644 kiosk.env /etc/xibo-player/kiosk.env
 sed -i "s/^BROWSER=.*/BROWSER=$BROWSER/" /etc/xibo-player/kiosk.env
 
