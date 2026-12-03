@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
 
-      - name: Build Go core AAR (ARM only: TV sticks)
+      - name: Build Go core AAR (ARM only, for TV sticks)
         working-directory: core
         run: |
           export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME
