@@ -29,6 +29,7 @@ type fakeCMS struct {
 	mu    sync.Mutex
 	calls map[string]int
 	inv   string
+	fault string
 	xmrOK chan struct{}
 }
 
@@ -102,6 +103,11 @@ func newFakeCMS(t *testing.T) *fakeCMS {
 			io.WriteString(w, soap("Schedule", "ScheduleXml", `<schedule><default file="5"/>
 <layout file="5" fromdt="2000-01-01 00:00:00" todt="2099-01-01 00:00:00" scheduleid="11" priority="0" shareOfVoice="0" duration="60"/>
 <layout file="77" fromdt="2000-01-01 00:00:00" todt="2099-01-01 00:00:00" scheduleid="12" priority="1"/></schedule>`))
+		case "reportFaults":
+			f.mu.Lock()
+			f.fault = string(body)
+			f.mu.Unlock()
+			io.WriteString(w, soap("ReportFaults", "success", "true"))
 		case "notifyStatus":
 			io.WriteString(w, soap("NotifyStatus", "success", "true"))
 		default:
@@ -132,6 +138,9 @@ func TestCollectionAndXMR(t *testing.T) {
 	cms := newFakeCMS(t)
 	lib := t.TempDir()
 	os.WriteFile(filepath.Join(lib, "old.jpg"), []byte("x"), 0o644)
+	if err := AddFault(lib, 2001, "crash burst: 5 in 10 min"); err != nil {
+		t.Fatal(err)
+	}
 	port := freePort(t)
 
 	var mu sync.Mutex
@@ -185,6 +194,12 @@ func TestCollectionAndXMR(t *testing.T) {
 	if !strings.Contains(inv, `id=&#34;1&#34; size=&#34;17&#34; md5=&#34;`+sum(jpeg)+`&#34; complete=&#34;1&#34;`) ||
 		!strings.Contains(inv, `id=&#34;9&#34; size=&#34;3&#34; md5=&#34;x&#34; complete=&#34;0&#34;`) {
 		t.Errorf("media inventory wrong: %s", inv)
+	}
+	cms.mu.Lock()
+	fault := cms.fault
+	cms.mu.Unlock()
+	if !strings.Contains(fault, `&#34;code&#34;:2001,&#34;reason&#34;:&#34;crash burst: 5 in 10 min&#34;`) {
+		t.Errorf("fault not reported: %s", fault)
 	}
 	if cms.count("requiredFiles") != 2 || cms.count("schedule") != 1 {
 		// RF again because file 9 failed; schedule only once (checksum unchanged).

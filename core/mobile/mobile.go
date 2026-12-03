@@ -113,3 +113,15 @@ func SubmitScreenshot(jpeg []byte) error {
 	}
 	return p.SubmitScreenshot(jpeg)
 }
+
+// ReportFault queues a fault (e.g. a crash burst seen by the watchdog) and sends it to the
+// CMS now and with every collection for the next hour.
+func ReportFault(code int, reason string) error {
+	mu.Lock()
+	p := player
+	mu.Unlock()
+	if p == nil {
+		return errors.New("not started")
+	}
+	return p.ReportFault(code, reason)
+}
