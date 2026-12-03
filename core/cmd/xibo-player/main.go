@@ -1,0 +1,43 @@
+// Command xibo-player runs the shared player core as a daemon (Raspberry Pi / Linux).
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/second2falcon/xibo-players/core"
+)
+
+func main() {
+	cfgPath := flag.String("config", "/etc/xibo-player/config.json", "JSON config (cmsUrl, cmsKey, displayName, libraryDir, ...)")
+	webDir := flag.String("web-dir", "", "directory served at / (overrides webDir)")
+	port := flag.Int("port", 0, "local HTTP port on 127.0.0.1 (overrides port, default 9696)")
+	flag.Parse()
+
+	b, err := os.ReadFile(*cfgPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	var cfg core.Config
+	if err := json.Unmarshal(b, &cfg); err != nil {
+		log.Fatalf("%s: %v", *cfgPath, err)
+	}
+	if *webDir != "" {
+		cfg.WebDir = *webDir
+	}
+	if *port != 0 {
+		cfg.Port = *port
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	p := &core.Player{Cfg: cfg}
+	if err := p.Run(ctx); err != nil {
+		log.Fatal(err)
+	}
+}
