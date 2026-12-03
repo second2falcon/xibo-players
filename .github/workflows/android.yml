@@ -25,6 +25,7 @@ jobs:
           export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME
           go install golang.org/x/mobile/cmd/gomobile@latest
           gomobile init
+          mkdir -p ../android/app/libs
           gomobile bind -target=android/arm,android/arm64 -androidapi 24 -o ../android/app/libs/core.aar ./mobile
 
       - name: Build APK
