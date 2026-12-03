@@ -28,7 +28,7 @@
 
   function apply(data) {
     if (!xlr || !data) return;
-    if (data.uniqueLayouts) xlr.updateScheduleLayouts(data.uniqueLayouts);
+    if (data.unique) xlr.updateScheduleLayouts(data.unique);
     if (data.loop) xlr.emitter.emit('updateLoop', data.loop);
     if (data.overlays) xlr.emitter.emit('updateOverlays', data.overlays);
   }

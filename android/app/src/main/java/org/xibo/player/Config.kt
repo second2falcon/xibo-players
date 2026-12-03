@@ -30,9 +30,10 @@ class Config(private val ctx: Context) {
     /** Random channel the CMS uses to address this display over XMR; generated once and kept. */
     val xmrChannel: String get() = once("xmrChannel") { UUID.randomUUID().toString() }
 
-    fun toCoreJson(webDir: String): String = JSONObject()
+    fun toCoreJson(webDir: String, libraryDir: String): String = JSONObject()
         .put("cmsUrl", cmsUrl)
-        .put("serverKey", serverKey)
+        .put("cmsKey", serverKey)
+        .put("libraryDir", libraryDir)
         .put("hardwareKey", hardwareKey)
         .put("displayName", displayName)
         .put("xmrChannel", xmrChannel)

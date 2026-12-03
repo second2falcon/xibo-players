@@ -35,5 +35,5 @@ Then authorise the display in the CMS. Press Menu on the remote to reopen the se
 
 ## Not in v1
 
-Screenshots, proof-of-play stats and logs to the CMS, overlays/revertToSchedule over XMR, commands,
-HTML package extraction, a foreground service. The page logs XLR stats and faults to logcat (`XiboWeb`).
+Proof-of-play stats and logs to the CMS, overlays/revertToSchedule over XMR, commands,
+a foreground service. Screenshots (XMR `screenShot`) do not capture playing video. The page logs XLR stats and faults to logcat (`XiboWeb`).

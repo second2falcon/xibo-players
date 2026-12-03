@@ -54,6 +54,7 @@ class MainActivity : Activity() {
         setContentView(web)
 
         Core.push = { js -> ui.post { web.evaluateJavascript(js, null) } }
+        Core.screenshot = ::grabScreen
         Thread {
             try {
                 Core.start(applicationContext)
@@ -71,8 +72,26 @@ class MainActivity : Activity() {
             or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
     }
 
+    /**
+     * Draws the WebView into a JPEG on the UI thread. ponytail: View.draw misses
+     * hardware video surfaces (they come out black); use MediaProjection if that matters.
+     */
+    private fun grabScreen(): ByteArray? {
+        val task = java.util.concurrent.FutureTask {
+            val bmp = android.graphics.Bitmap.createBitmap(web.width, web.height, android.graphics.Bitmap.Config.RGB_565)
+            web.draw(android.graphics.Canvas(bmp))
+            java.io.ByteArrayOutputStream().also {
+                bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, it)
+                bmp.recycle()
+            }.toByteArray()
+        }
+        ui.post(task)
+        return try { task.get(5, java.util.concurrent.TimeUnit.SECONDS) } catch (e: Exception) { null }
+    }
+
     override fun onDestroy() {
         Core.push = null
+        Core.screenshot = null
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }

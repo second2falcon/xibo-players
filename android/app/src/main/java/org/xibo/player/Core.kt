@@ -22,6 +22,9 @@ object Core : Listener {
     /** Runs a JS snippet in the player page; set by MainActivity. */
     @Volatile var push: ((String) -> Unit)? = null
 
+    /** Grabs the screen as JPEG; set by MainActivity. */
+    @Volatile var screenshot: (() -> ByteArray?)? = null
+
     private var running = false
 
     @Synchronized
@@ -31,7 +34,7 @@ object Core : Listener {
         if (!cfg.isConfigured) return
         val webDir = copyWebAssets(ctx)
         val libDir = File(ctx.filesDir, "library").apply { mkdirs() }
-        Mobile.start(cfg.toCoreJson(webDir.absolutePath), libDir.absolutePath, this)
+        Mobile.start(cfg.toCoreJson(webDir.absolutePath, libDir.absolutePath), libDir.absolutePath, this)
         running = true
     }
 
@@ -51,6 +54,7 @@ object Core : Listener {
 
     override fun onXmr(action: String, json: String) {
         Log.i(TAG, "XMR $action $json")
+        if (action == "screenShot") screenshot?.invoke()?.let { Mobile.submitScreenshot(it) }
         push?.invoke("window.xiboPlayer && xiboPlayer.onXmr(${JSONObject.quote(action)}, $json)")
     }
 
