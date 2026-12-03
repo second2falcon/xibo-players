@@ -74,6 +74,7 @@ class MainActivity : Activity() {
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
                 Log.e("XiboWeb", "renderer gone, crashed=${detail.didCrash()}; recreating")
                 Watchdog.recordCrash(this@MainActivity, "WebView renderer gone (crashed=${detail.didCrash()})")
+                Thread { Core.reportCrashes(applicationContext) }.start()
                 (web.parent as? FrameLayout)?.removeView(web) // onDestroy destroys it
                 ui.post { recreate() }
                 return true

@@ -39,7 +39,7 @@ same screen. Press Menu on the remote to reopen it.
 ## Crash watchdog
 
 If the player process dies (crash or out-of-memory kill) an alarm relaunches it within about 3 minutes, and a
-crashed WebView is rebuilt on the spot. Five or more crashes within 10 minutes shows a warning bar on screen
+crashed WebView is rebuilt on the spot. Five or more crashes within 10 minutes shows a warning bar on screen and reports a fault (code 1004) to the CMS
 (it also needs the `SYSTEM_ALERT_WINDOW` adb step above on Android 10+). Crashes are logged under `XiboWatchdog`.
 
 Logs: `adb logcat -c`, start the player, wait a minute, then

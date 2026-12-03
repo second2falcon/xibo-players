@@ -47,6 +47,7 @@ object Core : Listener {
                     Mobile.start(json, libDir.absolutePath, this)
                     running = true
                     Log.i(TAG, "core started")
+                    reportCrashes(ctx)
                     showStatus?.invoke("Connecting to ${cfg.cmsUrl}...")
                     return
                 } catch (e: Exception) {
@@ -69,6 +70,17 @@ object Core : Listener {
     }
 
     fun collectNow() = Mobile.collectNow()
+
+    /** Tells the CMS (display faults) when the watchdog sees a crash burst; no-op otherwise. */
+    fun reportCrashes(ctx: Context) {
+        val warning = Watchdog.warning(ctx) ?: return
+        if (!running) return // Core.start reports it once the core is up
+        try {
+            Mobile.reportFault(1004, warning) // 1004 = general error, as in electron-player Faults.ts
+        } catch (e: Exception) {
+            Log.w(TAG, "reportFault failed", e)
+        }
+    }
 
     override fun onLayouts(json: String) {
         layoutsJson = json
