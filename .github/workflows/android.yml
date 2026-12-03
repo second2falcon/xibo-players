@@ -14,8 +14,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
+      # Go >= 1.26.11: 1.26.0-1.26.10 call futex_time64 on 32-bit ARM, which Android 8-10's
+      # seccomp filter kills (SIGSYS on Fire TV Stick / Fire OS 7). Newer runtimes check uname first.
       - uses: actions/setup-go@v5
-        with: { go-version-file: core/go.mod }
+        with: { go-version: '1.26.11' }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
 
