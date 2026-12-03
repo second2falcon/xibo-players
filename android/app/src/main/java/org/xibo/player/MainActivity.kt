@@ -28,6 +28,14 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private val ui = Handler(Looper.getMainLooper())
     private val url = "http://localhost:${Config.PORT}/"
+    @Volatile private var coreStatus: String? = "Starting..."
+    private val heartbeat = object : Runnable {
+        override fun run() {
+            Watchdog.arm(this@MainActivity)
+            showStatus() // lets an old crash warning expire
+            ui.postDelayed(this, 60_000)
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +46,11 @@ class MainActivity : Activity() {
             return
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        Watchdog.installCrashHandler(applicationContext)
+        // The alarm only fires if the process died without re-arming it, so this launch follows a crash.
+        if (intent.getBooleanExtra(Watchdog.EXTRA_RELAUNCH, false)) {
+            Watchdog.recordCrash(this, "player restarted by watchdog")
+        }
 
         web = WebView(this)
         web.settings.javaScriptEnabled = true
@@ -60,6 +73,7 @@ class MainActivity : Activity() {
             // this the whole app is killed with it; instead rebuild the activity and carry on.
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
                 Log.e("XiboWeb", "renderer gone, crashed=${detail.didCrash()}; recreating")
+                Watchdog.recordCrash(this@MainActivity, "WebView renderer gone (crashed=${detail.didCrash()})")
                 (web.parent as? FrameLayout)?.removeView(web) // onDestroy destroys it
                 ui.post { recreate() }
                 return true
@@ -69,13 +83,14 @@ class MainActivity : Activity() {
             setBackgroundColor(0xAA000000.toInt())
             setTextColor(0xFFFFFFFF.toInt())
             setPadding(24, 12, 24, 12)
-            text = "Starting..."
         }
         setContentView(FrameLayout(this).apply {
             addView(web)
             addView(status, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START))
         })
-        Core.showStatus = { s -> ui.post { status.text = s ?: ""; status.visibility = if (s == null) View.GONE else View.VISIBLE } }
+        Core.showStatus = { s -> coreStatus = s; ui.post { showStatus() } }
+        showStatus()
+        ui.post(heartbeat)
 
         Core.push = { js -> ui.post { web.evaluateJavascript(js, null) } }
         Core.screenshot = ::grabScreen
@@ -83,6 +98,13 @@ class MainActivity : Activity() {
             Core.start(applicationContext)
             ui.post { web.loadUrl(url) }
         }.start()
+    }
+
+    /** Bottom bar: crash warning (if any) and CMS status until READY; hidden when both are empty. */
+    private fun showStatus() {
+        val text = listOfNotNull(Watchdog.warning(this), coreStatus).joinToString("\n")
+        status.text = text
+        status.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
     }
 
     override fun onResume() {
@@ -113,6 +135,7 @@ class MainActivity : Activity() {
         Core.push = null
         Core.screenshot = null
         Core.showStatus = null
+        ui.removeCallbacks(heartbeat)
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }

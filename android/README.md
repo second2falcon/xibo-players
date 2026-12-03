@@ -36,6 +36,12 @@ enter the code, and the player connects by itself (it uses Xibo's hosted activat
 auth.signlicence.co.uk, like the official players). Entering the address and key by hand still works on the
 same screen. Press Menu on the remote to reopen it.
 
+## Crash watchdog
+
+If the player process dies (crash or out-of-memory kill) an alarm relaunches it within about 3 minutes, and a
+crashed WebView is rebuilt on the spot. Five or more crashes within 10 minutes shows a warning bar on screen
+(it also needs the `SYSTEM_ALERT_WINDOW` adb step above on Android 10+). Crashes are logged under `XiboWatchdog`.
+
 ## Not in v1
 
 Proof-of-play stats and logs to the CMS, overlays/revertToSchedule over XMR, commands,

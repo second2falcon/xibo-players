@@ -29,6 +29,7 @@ class ConfigActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Watchdog.disarm(this)
         val cfg = Config(this)
 
         fun field(hint: String, value: String, type: Int = InputType.TYPE_CLASS_TEXT) =
