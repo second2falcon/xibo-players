@@ -45,7 +45,11 @@ gomobile bind -target=android/arm,android/arm64 -androidapi 24 ./mobile
 ```
 
 Android: `mobile.Start(cfgJSON, libraryDir, listener)`, `Stop()`, `CollectNow()`,
-`SubmitScreenshot(jpeg)`; `Listener.OnLayouts / OnXmr(action, json) / OnStatus`.
+`SubmitScreenshot(jpeg)`; `Listener.OnLayouts / OnXmr(action, json) / OnStatus / OnLog(line)`.
+`ReportFault(code, reason)` queues a fault (kept 1 h in `libraryDir/.faults.json`, sent with
+every collection); on the Pi, `xibo-player -config … -fault 'code:reason'` does the same from a
+systemd `OnFailure=` unit. `Stop()` returns once the port is free. Until the display is READY (e.g. awaiting
+authorisation) the core re-registers every 30 s instead of every `collectInterval`.
 
 ## Not yet (v1 limits)
 
@@ -54,6 +58,6 @@ Android: `mobile.Start(cfgJSON, libraryDir, listener)`, `Stop()`, `CollectNow()`
   Port `electron-player/src/main/common/scheduleManager.ts` next.
 - changeLayout / overlayLayout / revertToSchedule / commandAction / screenShot are forwarded
   to the platform, not acted on by the core. Display commands are not parsed.
-- No SubmitLog, SubmitStats, ReportFaults, GetWeather yet; no per-widget data refresh timers.
+- No SubmitLog, SubmitStats, GetWeather yet; no per-widget data refresh timers.
 - Downloads are sequential. `currentLayoutId` in NotifyStatus is a guess (first loop item).
 - Schedule dates are read in the device's time zone, as electron does.

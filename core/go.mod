@@ -1,6 +1,6 @@
 module github.com/second2falcon/xibo-players/core
 
-go 1.26.0
+go 1.26.11
 
 require (
 	golang.org/x/mobile v0.0.0-20261202152028-1141fba19917
