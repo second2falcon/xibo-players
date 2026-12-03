@@ -254,6 +254,9 @@ func (p *Player) collect(ctx context.Context) {
 	if err := p.xmds.NotifyStatus(ctx, p.statusJSON()); err != nil {
 		log.Printf("collect: notifyStatus: %v", err)
 	}
+	if err := p.sendFaults(ctx); err != nil {
+		log.Printf("collect: reportFaults: %v", err)
+	}
 	p.emitStatus(reg.Code, reg.Message)
 }
 
