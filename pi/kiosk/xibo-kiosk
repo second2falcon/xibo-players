@@ -1,0 +1,36 @@
+#!/bin/sh
+# Starts the one full-screen browser that runs XLR. Run by xibo-kiosk.service on tty1.
+# Settings come from /etc/xibo-player/kiosk.env (BROWSER, URL, EXTRA_FLAGS).
+set -eu
+BROWSER=${BROWSER:-chromium}
+URL=${URL:-http://127.0.0.1:9696/}
+
+# Wait for the core's HTTP server so the browser never shows an error page.
+i=0
+until wget -q -O /dev/null http://127.0.0.1:9696/info; do
+  i=$((i + 1)); [ $i -gt 120 ] && echo "core not answering, starting anyway" && break
+  sleep 1
+done
+
+case "$BROWSER" in
+  chromium)
+    # Profile in RAM: nothing worth keeping, and it spares the SD card.
+    PROFILE=${XDG_RUNTIME_DIR:-/tmp}/chromium
+    # Flags tuned for 1 GB RAM. GUESS: --enable-low-end-device-mode and the raster/decoder
+    # flags still need confirming on a real Pi 3B (see pi/README.md "Bench test").
+    CHROMIUM=$(command -v chromium || command -v chromium-browser)  # name differs on bookworm
+    exec cage -d -s -- "$CHROMIUM" \
+      --kiosk --ozone-platform=wayland --user-data-dir="$PROFILE" \
+      --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
+      --autoplay-policy=no-user-gesture-required --password-store=basic \
+      --disable-features=Translate,MediaRouter,OptimizationHints \
+      --disable-component-update --check-for-update-interval=31536000 \
+      --disk-cache-size=1 --enable-low-end-device-mode \
+      ${EXTRA_FLAGS:-} "$URL"
+    ;;
+  cog)
+    # WPE WebKit straight on DRM/KMS: no compositor at all, lightest option.
+    exec cog --platform=drm ${EXTRA_FLAGS:-} "$URL"
+    ;;
+  *) echo "unknown BROWSER=$BROWSER (chromium|cog)"; exit 1 ;;
+esac
