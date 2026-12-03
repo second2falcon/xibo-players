@@ -142,6 +142,14 @@ func TestCollectionAndXMR(t *testing.T) {
 	defer cancel()
 	go p.Run(ctx)
 	<-p.Started()
+	if r, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/events", port)); err == nil {
+		buf := make([]byte, 64)
+		n, _ := io.ReadAtLeast(r.Body, buf, 30)
+		r.Body.Close()
+		if !strings.HasPrefix(string(buf[:n]), "event: layouts\ndata: {\"loop\":[{\"layoutId\":0") {
+			t.Errorf("no splash on connect: %q", buf[:n])
+		}
+	}
 
 	select {
 	case <-cms.xmrOK:

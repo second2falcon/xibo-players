@@ -127,6 +127,7 @@ func (p *Player) Run(ctx context.Context) error {
 	close(p.started)
 	log.Printf("player: hardwareKey %s, xmrChannel %s, serving on %s", c.HardwareKey, c.XMRChannel, ln.Addr())
 
+	p.emitLayouts() // splash until the first schedule arrives
 	interval := 5 * time.Minute
 	tick := time.NewTicker(time.Minute) // schedule re-evaluation
 	defer tick.Stop()
@@ -482,7 +483,7 @@ func (p *Player) emitLayouts() {
 	}
 	p.mu.Unlock()
 	if sch == nil {
-		return
+		sch = &Schedule{} // no schedule yet: emit the splash loop, as electron does
 	}
 	playable := func(id int) bool { _, ok := layoutFile[id]; return ok }
 	item := func(l ScheduledLayout) layoutItem {
