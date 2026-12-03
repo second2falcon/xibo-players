@@ -1,0 +1,37 @@
+name: android
+
+on:
+  push:
+    paths: ['android/**', 'core/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['android/**', 'core/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: core/go.mod }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+
+      - name: Build Go core AAR (ARM only: TV sticks)
+        working-directory: core
+        run: |
+          export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+          gomobile bind -target=android/arm,android/arm64 -androidapi 24 -o ../android/app/libs/core.aar ./mobile
+
+      - name: Build APK
+        working-directory: android
+        run: ./fetch-xlr.sh && ./gradlew --no-daemon assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xibo-android-player
+          path: android/app/build/outputs/apk/debug/*.apk

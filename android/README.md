@@ -1,0 +1,39 @@
+# Xibo Android player
+
+Kotlin app for Android TV sticks (Xiaomi Mi TV Stick, Amazon Fire TV Stick) and other Android 7+ devices.
+No Google Play Services; install by sideloading the APK with adb.
+
+- `MainActivity` is a full-screen WebView running [XLR](https://www.npmjs.com/package/@xibosignage/xibo-layout-renderer).
+- The Go player core in `../core` (gomobile AAR) does XMDS, downloads, schedule and WebSocket XMR, and serves
+  the player page plus the media library on `http://localhost:9696/`. It registers as `clientType=linux`,
+  `clientCode=400` so the CMS uses WebSocket XMR.
+
+## Build
+
+The GitHub Actions workflow `android` builds the APK and uploads it as an artifact. Locally you need the
+Android SDK + NDK, Go, Node and gomobile:
+
+```sh
+cd core && gomobile bind -target=android/arm,android/arm64 -androidapi 24 -o ../android/app/libs/core.aar ./mobile
+cd ../android && ./fetch-xlr.sh && ./gradlew assembleDebug
+```
+
+## Install on a TV stick
+
+Enable developer options and ADB debugging on the stick, then:
+
+```sh
+adb connect <stick-ip>
+adb install -r app-debug.apk
+# Start on boot on Android 10+ / Fire OS 8:
+adb shell appops set org.xibo.player SYSTEM_ALERT_WINDOW allow
+# Optional: pre-fill the settings form so you only press Save on the remote
+adb shell am start -n org.xibo.player/.ConfigActivity --es cmsUrl https://cms.example.com --es serverKey KEY --es displayName Lobby
+```
+
+Then authorise the display in the CMS. Press Menu on the remote to reopen the settings.
+
+## Not in v1
+
+Screenshots, proof-of-play stats and logs to the CMS, overlays/revertToSchedule over XMR, commands,
+HTML package extraction, a foreground service. The page logs XLR stats and faults to logcat (`XiboWeb`).
