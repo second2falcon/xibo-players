@@ -136,6 +136,9 @@ func (p *Player) Run(ctx context.Context) error {
 		if !time.Now().Before(next) {
 			p.collect(ctx)
 			interval = time.Duration(p.setting("collectInterval", 300)) * time.Second
+			if !p.ready() {
+				interval = 30 * time.Second // pick up authorisation (or a CMS coming back) quickly
+			}
 			next = time.Now().Add(interval)
 		}
 		select {
@@ -157,6 +160,13 @@ func (p *Player) CollectNow() {
 	case p.collectCh <- struct{}{}:
 	default:
 	}
+}
+
+// ready reports whether the last RegisterDisplay succeeded with status READY.
+func (p *Player) ready() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.reg != nil && p.reg.Status == 0
 }
 
 func (p *Player) setting(name string, def int) int {
