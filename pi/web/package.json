@@ -1,0 +1,14 @@
+{
+  "name": "xibo-pi-web",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=esm --target=chrome110,safari15 --loader:.png=dataurl --loader:.svg=dataurl --loader:.woff=dataurl --loader:.woff2=dataurl --loader:.ttf=dataurl --outdir=dist && cp index.html dist/"
+  },
+  "dependencies": {
+    "@xibosignage/xibo-layout-renderer": "1.0.38"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
