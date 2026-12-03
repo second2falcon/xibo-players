@@ -1,0 +1,59 @@
+# Xibo player core (Go)
+
+Shared core for the Raspberry Pi and Android players. It talks to the CMS, keeps the
+library in sync and serves it to XLR (xibo-layout-renderer) running in a browser or WebView.
+
+- **XMDS v7** (SOAP, hand-built envelopes): RegisterDisplay → RequiredFiles → downloads
+  (HTTP or XMDS GetFile/GetDependency chunks, md5-checked, atomic rename) → GetResource /
+  GetData → MediaInventory → Schedule → NotifyStatus. Registers as `clientType=linux`,
+  `clientCode=400` so the CMS gives it WebSocket XMR and no licence checks.
+  RequiredFiles/Schedule are only re-fetched when the CMS checksum changes or files are missing.
+  HTTP 429 `Retry-After` backs off per method.
+- **XMR** over WebSocket: `{cms}/xmr` (or `xmrWebSocketAddress`), `init` with `xmrCmsKey` and
+  the persisted channel, `H` heartbeats with a 95 s dead-socket timeout, reconnect with backoff,
+  expired messages (`createdDt + ttl`) dropped. The core handles `collectNow`, `purgeAll` and
+  `dataUpdate`; every action is also forwarded to the platform.
+- **Local HTTP** on `127.0.0.1:9696`: `/files/*` (electron file names: `<id>.xlf`, `saveAs`,
+  `layout_L_region_R_media_M.html`, `<widgetId>.json`, `html-package/<name>/`), `/info`,
+  `GET /events` (SSE: `layouts`, `xmr`, `status`, `control`, `: ping` every 15 s),
+  `POST /trigger` and `/duration/{expire,extend,set}` (re-broadcast as `control`),
+  `POST /stats` and `/fault(s)` (accepted, dropped for now), and `webDir` at `/`.
+
+`layouts` JSON: `{"loop":[...],"unique":[...],"overlays":[...]}`, items in electron's
+InputLayoutType shape (`layoutId, path, shortPath, response, scheduleId, shareOfVoice,
+duration, code, isOverlay`). The loop falls back to the default layout, then to the splash
+(`layoutId 0`).
+
+## Config
+
+```json
+{ "cmsUrl": "https://cms.example.com", "cmsKey": "…", "displayName": "Lobby",
+  "libraryDir": "/var/lib/xibo-player",
+  "port": 9696, "webDir": "/opt/xibo-player/web" }
+```
+
+Optional: `hardwareKey`, `xmrChannel` (generated once and kept in `libraryDir/.identity.json`),
+`clientType`, `clientCode`, `clientVersion`.
+
+## Use
+
+```sh
+go test -race ./...
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o xibo-player ./cmd/xibo-player
+./xibo-player -config /etc/xibo-player/config.json [-web-dir DIR] [-port N]
+gomobile bind -target=android/arm,android/arm64 -androidapi 24 ./mobile
+```
+
+Android: `mobile.Start(cfgJSON, libraryDir, listener)`, `Stop()`, `CollectNow()`,
+`SubmitScreenshot(jpeg)`; `Listener.OnLayouts / OnXmr(action, json) / OnStatus`.
+
+## Not yet (v1 limits)
+
+- Schedule: only date window + priority + default; criteria, interrupts/shareOfVoice,
+  maxPlaysPerHour, geo, sync events are not evaluated (events with criteria are skipped).
+  Port `electron-player/src/main/common/scheduleManager.ts` next.
+- changeLayout / overlayLayout / revertToSchedule / commandAction / screenShot are forwarded
+  to the platform, not acted on by the core. Display commands are not parsed.
+- No SubmitLog, SubmitStats, ReportFaults, GetWeather yet; no per-widget data refresh timers.
+- Downloads are sequential. `currentLayoutId` in NotifyStatus is a guess (first loop item).
+- Schedule dates are read in the device's time zone, as electron does.
