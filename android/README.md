@@ -42,6 +42,9 @@ If the player process dies (crash or out-of-memory kill) an alarm relaunches it 
 crashed WebView is rebuilt on the spot. Five or more crashes within 10 minutes shows a warning bar on screen
 (it also needs the `SYSTEM_ALERT_WINDOW` adb step above on Android 10+). Crashes are logged under `XiboWatchdog`.
 
+Logs: `adb logcat -c`, start the player, wait a minute, then
+`adb logcat -d -s XiboCore XiboGo XiboWeb XiboWatchdog AndroidRuntime`.
+
 ## Not in v1
 
 Proof-of-play stats and logs to the CMS, overlays/revertToSchedule over XMR, commands,

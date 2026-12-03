@@ -81,6 +81,10 @@ object Core : Listener {
         push?.invoke("window.xiboPlayer && xiboPlayer.onXmr(${JSONObject.quote(action)}, $json)")
     }
 
+    override fun onLog(line: String) {
+        Log.i("XiboGo", line)
+    }
+
     override fun onStatus(json: String) {
         Log.i(TAG, "status $json")
         // Keep the CMS state visible until the display is READY (e.g. WAITING = not authorised yet).
