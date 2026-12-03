@@ -3,6 +3,11 @@ Description=Xibo player core (XMDS, XMR, downloads, local file server)
 Wants=network-online.target
 After=network-online.target time-sync.target
 
+# After 5 crashes in 10 min, report a fault to the CMS and retry after a pause.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+OnFailure=xibo-player-fault@%n.service
+
 [Service]
 User=xibo
 ExecStart=/opt/xibo-player/xibo-player -config /etc/xibo-player/config.json -web-dir /opt/xibo-player/web
