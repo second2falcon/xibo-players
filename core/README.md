@@ -45,7 +45,9 @@ gomobile bind -target=android/arm,android/arm64 -androidapi 24 ./mobile
 ```
 
 Android: `mobile.Start(cfgJSON, libraryDir, listener)`, `Stop()`, `CollectNow()`,
-`SubmitScreenshot(jpeg)`; `Listener.OnLayouts / OnXmr(action, json) / OnStatus`.
+`SubmitScreenshot(jpeg)`; `Listener.OnLayouts / OnXmr(action, json) / OnStatus / OnLog(line)`.
+`Stop()` returns once the port is free. Until the display is READY (e.g. awaiting
+authorisation) the core re-registers every 30 s instead of every `collectInterval`.
 
 ## Not yet (v1 limits)
 
