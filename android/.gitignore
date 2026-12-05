@@ -1,0 +1,6 @@
+app/libs/
+app/src/main/assets/web/xlr/
+.gradle/
+build/
+app/build/
+local.properties

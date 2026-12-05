@@ -1,0 +1,40 @@
+name: android
+
+on:
+  push:
+    paths: ['android/**', 'core/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['android/**', 'core/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      # Go >= 1.26.11: 1.26.0-1.26.10 call futex_time64 on 32-bit ARM, which Android 8-10's
+      # seccomp filter kills (SIGSYS on Fire TV Stick / Fire OS 7). Newer runtimes check uname first.
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.26.11' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+
+      - name: Build Go core AAR (ARM only, for TV sticks)
+        working-directory: core
+        run: |
+          export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+          mkdir -p ../android/app/libs
+          gomobile bind -target=android/arm,android/arm64 -androidapi 24 -o ../android/app/libs/core.aar ./mobile
+
+      - name: Build APK
+        working-directory: android
+        run: ./fetch-xlr.sh && ./gradlew --no-daemon assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xibo-android-player
+          path: android/app/build/outputs/apk/debug/*.apk

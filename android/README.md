@@ -1,0 +1,51 @@
+# Xibo Android player
+
+Kotlin app for Android TV sticks (Xiaomi Mi TV Stick, Amazon Fire TV Stick) and other Android 7+ devices.
+No Google Play Services; install by sideloading the APK with adb.
+
+- `MainActivity` is a full-screen WebView running [XLR](https://www.npmjs.com/package/@xibosignage/xibo-layout-renderer).
+- The Go player core in `../core` (gomobile AAR) does XMDS, downloads, schedule and WebSocket XMR, and serves
+  the player page plus the media library on `http://localhost:9696/`. It registers as `clientType=linux`,
+  `clientCode=400` so the CMS uses WebSocket XMR.
+
+## Build
+
+The GitHub Actions workflow `android` builds the APK and uploads it as an artifact. Locally you need the
+Android SDK + NDK, Go, Node and gomobile:
+
+```sh
+cd core && gomobile bind -target=android/arm,android/arm64 -androidapi 24 -o ../android/app/libs/core.aar ./mobile
+cd ../android && ./fetch-xlr.sh && ./gradlew assembleDebug
+```
+
+## Install on a TV stick
+
+Enable developer options and ADB debugging on the stick, then:
+
+```sh
+adb connect <stick-ip>
+adb install -r app-debug.apk
+# Start on boot on Android 10+ / Fire OS 8:
+adb shell appops set org.xibo.player SYSTEM_ALERT_WINDOW allow
+# Optional: pre-fill the settings form so you only press Save on the remote
+adb shell am start -n org.xibo.player/.ConfigActivity --es cmsUrl https://cms.example.com --es serverKey KEY --es displayName Lobby
+```
+
+Easiest setup: on first start the player shows an activation code. In the CMS go to Displays > Add Display,
+enter the code, and the player connects by itself (it uses Xibo's hosted activation service at
+auth.signlicence.co.uk, like the official players). Entering the address and key by hand still works on the
+same screen. Press Menu on the remote to reopen it.
+
+## Crash watchdog
+
+If the player process dies (crash or out-of-memory kill) an alarm relaunches it within about 3 minutes, and a
+crashed WebView is rebuilt on the spot. Five or more crashes within 10 minutes shows a warning bar on screen and reports a fault (code 1004) to the CMS
+(it also needs the `SYSTEM_ALERT_WINDOW` adb step above on Android 10+). Crashes are logged under `XiboWatchdog`.
+
+Logs: `adb logcat -c`, start the player, wait a minute, then
+`adb logcat -d -s XiboCore XiboGo XiboWeb XiboWatchdog AndroidRuntime`.
+
+## Not in v1
+
+Proof-of-play stats and logs to the CMS, overlays/revertToSchedule over XMR, commands,
+a foreground service. Screenshots (XMR `screenShot`) do not capture playing video. The page logs XLR stats and faults to logcat (`XiboWeb`).
