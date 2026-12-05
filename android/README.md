@@ -19,7 +19,19 @@ Android SDK + NDK, Go, Node and gomobile:
 
 ```sh
 cd core && gomobile bind -target=android/arm,android/arm64 -androidapi 24 -o ../android/app/libs/core.aar ./mobile
-cd ../android && ./fetch-xlr.sh && ./gradlew assembleDebug
+cd ../android && ./fetch-xlr.sh && ./gradlew assembleRelease
+```
+
+## Release signing
+
+CI signs the release APK with the key in these repository secrets (Settings > Secrets and variables > Actions):
+`KEYSTORE_BASE64` (the .jks file, base64), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Without them it falls
+back to the debug key. Keep a backup of the keystore: an APK signed with a different key can't update the
+installed app, only replace it after an uninstall.
+
+```sh
+keytool -genkeypair -v -keystore release.jks -alias openplayer -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 release.jks   # PowerShell: [Convert]::ToBase64String([IO.File]::ReadAllBytes("release.jks"))
 ```
 
 ## Install on a TV stick
@@ -28,7 +40,7 @@ Enable developer options and ADB debugging on the stick, then:
 
 ```sh
 adb connect <stick-ip>
-adb install -r open-player-for-xibo-0.1.0-debug.apk
+adb install -r open-player-for-xibo-0.1.0-release.apk
 # Start on boot on Android 10+ / Fire OS 8:
 adb shell appops set io.github.second2falcon.openplayer SYSTEM_ALERT_WINDOW allow
 # Optional: pre-fill the settings form so you only press Save on the remote
