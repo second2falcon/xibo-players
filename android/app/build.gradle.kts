@@ -26,3 +26,6 @@ dependencies {
     // Go player core, built by `gomobile bind` into libs/core.aar (see ../README.md).
     implementation(files("libs/core.aar"))
 }
+
+// APK comes out as open-player-for-xibo-<version>-debug.apk instead of app-debug.apk.
+base { archivesName.set("open-player-for-xibo-${android.defaultConfig.versionName}") }

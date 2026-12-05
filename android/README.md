@@ -28,7 +28,7 @@ Enable developer options and ADB debugging on the stick, then:
 
 ```sh
 adb connect <stick-ip>
-adb install -r app-debug.apk
+adb install -r open-player-for-xibo-0.1.0-debug.apk
 # Start on boot on Android 10+ / Fire OS 8:
 adb shell appops set io.github.second2falcon.openplayer SYSTEM_ALERT_WINDOW allow
 # Optional: pre-fill the settings form so you only press Save on the remote
