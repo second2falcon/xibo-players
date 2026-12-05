@@ -36,5 +36,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: xibo-android-player
+          name: open-player-for-xibo
           path: android/app/build/outputs/apk/debug/*.apk

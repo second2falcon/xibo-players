@@ -1,4 +1,4 @@
-package org.xibo.player
+package io.github.second2falcon.openplayer
 
 import android.annotation.SuppressLint
 import android.content.Context

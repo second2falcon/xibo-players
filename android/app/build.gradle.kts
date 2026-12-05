@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "org.xibo.player"
+    namespace = "io.github.second2falcon.openplayer"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "org.xibo.player"
+        applicationId = "io.github.second2falcon.openplayer"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

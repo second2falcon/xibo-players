@@ -1,7 +1,11 @@
-# Xibo Android player
+# Open Player for Xibo (Android)
 
 Kotlin app for Android TV sticks (Xiaomi Mi TV Stick, Amazon Fire TV Stick) and other Android 7+ devices.
 No Google Play Services; install by sideloading the APK with adb.
+
+An independent open-source player that works with the Xibo CMS. It is not made or endorsed by Xibo Signage Ltd.
+Upgrading from a build with app ID `org.xibo.player`: that is a separate app, so `adb uninstall org.xibo.player`
+first and set the player up again.
 
 - `MainActivity` is a full-screen WebView running [XLR](https://www.npmjs.com/package/@xibosignage/xibo-layout-renderer).
 - The Go player core in `../core` (gomobile AAR) does XMDS, downloads, schedule and WebSocket XMR, and serves
@@ -26,9 +30,9 @@ Enable developer options and ADB debugging on the stick, then:
 adb connect <stick-ip>
 adb install -r app-debug.apk
 # Start on boot on Android 10+ / Fire OS 8:
-adb shell appops set org.xibo.player SYSTEM_ALERT_WINDOW allow
+adb shell appops set io.github.second2falcon.openplayer SYSTEM_ALERT_WINDOW allow
 # Optional: pre-fill the settings form so you only press Save on the remote
-adb shell am start -n org.xibo.player/.ConfigActivity --es cmsUrl https://cms.example.com --es serverKey KEY --es displayName Lobby
+adb shell am start -n io.github.second2falcon.openplayer/.ConfigActivity --es cmsUrl https://cms.example.com --es serverKey KEY --es displayName Lobby
 ```
 
 Easiest setup: on first start the player shows an activation code. In the CMS go to Displays > Add Display,

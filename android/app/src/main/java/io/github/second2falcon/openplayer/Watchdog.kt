@@ -1,4 +1,4 @@
-package org.xibo.player
+package io.github.second2falcon.openplayer
 
 import android.app.AlarmManager
 import android.app.PendingIntent
