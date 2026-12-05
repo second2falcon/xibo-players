@@ -1,4 +1,4 @@
-package org.xibo.player
+package io.github.second2falcon.openplayer
 
 import android.app.Activity
 import android.content.Intent
@@ -36,7 +36,7 @@ class ConfigActivity : Activity() {
             EditText(this).apply { this.hint = hint; setText(value); inputType = type; setSingleLine() }
 
         // Extras only pre-fill (typing on a TV remote is slow); Save still needs a press:
-        // adb shell am start -n org.xibo.player/.ConfigActivity --es cmsUrl https://cms --es serverKey KEY --es displayName Lobby
+        // adb shell am start -n io.github.second2falcon.openplayer/.ConfigActivity --es cmsUrl https://cms --es serverKey KEY --es displayName Lobby
         fun extra(k: String, d: String) = intent.getStringExtra(k) ?: d
         val url = field("CMS address, e.g. https://cms.example.com", extra("cmsUrl", cfg.cmsUrl), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         val key = field("CMS key", extra("serverKey", cfg.serverKey))

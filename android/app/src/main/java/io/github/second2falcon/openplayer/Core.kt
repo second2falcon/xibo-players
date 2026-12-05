@@ -1,4 +1,4 @@
-package org.xibo.player
+package io.github.second2falcon.openplayer
 
 import android.content.Context
 import android.util.Log

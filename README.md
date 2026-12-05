@@ -1,6 +1,6 @@
 # xibo-players
 
-Open-source Xibo players.
+Open-source players that work with the Xibo CMS (not made or endorsed by Xibo Signage Ltd).
 
 - `core/` shared Go player core (XMDS, XMR, local file server)
 - `pi/` Raspberry Pi kiosk player

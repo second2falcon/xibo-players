@@ -4,5 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "xibo-android-player"
+rootProject.name = "open-player-for-xibo"
 include(":app")

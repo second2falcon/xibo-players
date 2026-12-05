@@ -2,6 +2,7 @@ name: android
 
 on:
   push:
+    branches: [main]
     paths: ['android/**', 'core/**', '.github/workflows/android.yml']
   pull_request:
     paths: ['android/**', 'core/**', '.github/workflows/android.yml']
@@ -13,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
+        with: { distribution: temurin, java-version: '17', cache: gradle }
       # Go >= 1.26.11: 1.26.0-1.26.10 call futex_time64 on 32-bit ARM, which Android 8-10's
       # seccomp filter kills (SIGSYS on Fire TV Stick / Fire OS 7). Newer runtimes check uname first.
       - uses: actions/setup-go@v5
@@ -30,11 +31,23 @@ jobs:
           mkdir -p ../android/app/libs
           gomobile bind -target=android/arm,android/arm64 -androidapi 24 -o ../android/app/libs/core.aar ./mobile
 
-      - name: Build APK
+      - name: Build release APK
         working-directory: android
-        run: ./fetch-xlr.sh && ./gradlew --no-daemon assembleDebug
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          else
+            echo "::warning::No KEYSTORE_BASE64 secret: release APK is signed with the debug key"
+          fi
+          ./fetch-xlr.sh && ./gradlew --no-daemon assembleRelease
 
       - uses: actions/upload-artifact@v4
         with:
-          name: xibo-android-player
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: open-player-for-xibo
+          path: android/app/build/outputs/apk/release/*.apk
