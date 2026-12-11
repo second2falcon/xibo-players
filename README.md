@@ -1,4 +1,4 @@
-# xibo-players
+# Open Player for Xibo
 
 Open-source players that work with the Xibo CMS (not made or endorsed by Xibo Signage Ltd).
 
