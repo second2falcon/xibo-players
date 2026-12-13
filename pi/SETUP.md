@@ -174,10 +174,16 @@ Nothing extra to set up: both services are enabled by `install.sh` and start on 
 The browser waits up to 2 minutes for the core before it starts, so it never shows an error
 page after boot.
 
-**Crash-loop reporting** (after 5 crashes in 10 minutes, report a fault to the CMS and retry
-after a minute) is in [PR #4](https://github.com/second2falcon/xibo-players/pull/4) and **not
-on `main` yet**. Until it's merged, systemd keeps restarting a crashing service, but the CMS
-isn't told.
+**Crash-loop watchdog.** If either service crashes 5 times within 10 minutes, systemd stops
+restarting it and starts `xibo-player-fault@<service>`, which:
+
+1. records a fault that the core reports to the CMS (code `5100` = core crash loop,
+   `5101` = browser crash loop), so it shows on the display in the CMS;
+2. waits 60 seconds;
+3. starts the service again, so the display recovers on its own.
+
+This works the same way on every boot; there is nothing to configure **(unverified on
+hardware)**. To see whether it has fired: `journalctl -u 'xibo-player-fault@*'`.
 
 ### Tuning and options
 
@@ -227,6 +233,7 @@ free -m                                         # memory (aim for < 600 MB used)
 | Shows up but nothing plays | Display authorised? Layout scheduled for this display? Files downloading (core log)? |
 | Changes in the CMS only arrive after minutes | XMR isn't connected. Check the XMR WebSocket Address (step 6) is reachable from the Pi. |
 | Video stutters, high CPU in `top` | Software decoding; see [Tuning and options](#tuning-and-options). |
+| CMS shows fault 5100 or 5101 | The core (5100) or browser (5101) crash-looped. Look in `journalctl -u xibo-core -u xibo-kiosk` around that time. |
 | Pi reboots or freezes under load | Power supply (`vcgencmd get_throttled` should print `0x0`), then memory (`free -m`). |
 | Need to re-register as a new display | `sudo systemctl stop xibo-core && sudo rm /var/lib/xibo-player/library/.identity.json && sudo systemctl start xibo-core` |
 
@@ -241,7 +248,8 @@ Build a new package (step 3), copy it to the Pi, extract it and run `sudo ./inst
 sudo systemctl disable --now xibo-kiosk xibo-core
 sudo systemctl enable getty@tty1
 sudo rm -rf /opt/xibo-player /etc/xibo-player /var/lib/xibo-player \
-  /etc/systemd/system/xibo-core.service /etc/systemd/system/xibo-kiosk.service
+  /etc/systemd/system/xibo-core.service /etc/systemd/system/xibo-kiosk.service \
+  /etc/systemd/system/xibo-player-fault@.service
 sudo userdel xibo
 ```
 
