@@ -17,6 +17,8 @@ The page in `web/` is a ~70-line host for Xibo's layout renderer (XLR): it subsc
 `/events`, feeds the loop to XLR, forwards `/trigger` and `/duration/*` control calls, and
 posts XLR's proof-of-play and faults back to `/stats` and `/faults`.
 
+**Setting up a Pi step by step: see [SETUP.md](SETUP.md).**
+
 ## Build (dev machine, needs Go 1.26+ and Node)
 
 ```sh
