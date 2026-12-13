@@ -43,6 +43,9 @@ Authorise the display in the CMS. It registers as `clientType=linux`, so the CMS
 | `/var/lib/xibo-player/library` | Downloaded media, plus `.identity.json` (hardwareKey, xmrChannel). |
 | `journalctl -u xibo-core -u xibo-kiosk` | Logs. |
 
+If the core or the browser crashes 5 times in 10 minutes, `xibo-player-fault@.service` records a fault
+(5100 core, 5101 browser) that shows on the display in the CMS for an hour, then restarts the unit after a minute.
+
 The installer also turns off console blanking, the boot splash and cursor, and adds zram swap
 if the image has no swap.
 

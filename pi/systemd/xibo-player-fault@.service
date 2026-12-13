@@ -1,0 +1,17 @@
+# Started by OnFailure= when xibo-core or xibo-kiosk crash-loops (5 restarts in 10 min).
+# Records a fault the core reports to the CMS on each collection for an hour, then
+# restarts the unit after a pause so the display recovers on its own. The leading "-" keeps
+# the restart going even if recording the fault fails.
+# Codes: 5100 core crash loop, 5101 kiosk (browser) crash loop.
+[Unit]
+Description=Report %i crash loop to the CMS
+
+[Service]
+Type=oneshot
+TimeoutStartSec=5min
+ExecStart=-/bin/sh -c 'case %i in xibo-core.service) c=5100 ;; *) c=5101 ;; esac; \
+  exec /usr/sbin/runuser -u xibo -- /opt/xibo-player/xibo-player -config /etc/xibo-player/config.json \
+  -fault "$$c:%i crashed 5 times in 10 minutes"'
+ExecStart=/bin/sleep 60
+ExecStart=/bin/systemctl reset-failed %i
+ExecStart=/bin/systemctl start %i
