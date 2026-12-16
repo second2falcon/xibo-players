@@ -53,20 +53,10 @@ if the image has no swap.
 
 ## Bench test (do this first on a real Pi 3B)
 
-The open question is the browser, not the protocol. `fake-core.py` (Python stdlib only)
-serves one layout (image + HTML clock + video) on the same routes as the core, so the browser
-can be measured without a CMS:
-
-```sh
-# on the Pi, logged in on the HDMI console (cage needs a seat):
-sudo apt install -y cage chromium cog
-python3 fake-core.py --web-dir web --video sample-1080p-h264.mp4 &
-BROWSER=chromium ./xibo-kiosk     # Ctrl+Alt+Backspace isn't bound; stop with: pkill cage
-BROWSER=cog ./xibo-kiosk
-```
-
-Measure for each: `free -m` (target: < 600 MB used), smoothness of the 1080p H.264 video,
-CPU in `top` (high CPU on video = software decode). Try 720p too.
+The open question is the browser, not the protocol. **[BENCH.md](BENCH.md)** is the procedure:
+Chromium kiosk in `cage` vs WPE WebKit `cog`, measured against `tools/fake-core.py` (no CMS
+needed) for RAM, 1080p/720p H.264 hardware decode, image and HTML widgets, plus an `mpv`
+baseline for the video fallback.
 
 ## What is still a guess
 
