@@ -48,7 +48,7 @@ func (h *hub) unsubscribe(c chan [2]string) {
 //
 //	/files/*                library (layouts, media, widget HTML, html-package/...)
 //	/info                   player info
-//	GET  /events            SSE: "layouts" (current value on connect), "xmr", "status", "control"
+//	GET  /events            SSE: "layouts" and "power" (current value on connect), "xmr", "status", "control"
 //	POST /trigger, /duration/expire|extend|set   re-broadcast on /events as "control"
 //	POST /stats, /fault(s)  accepted and dropped (proof-of-play comes later)
 //	/                       Config.WebDir, if set
@@ -92,6 +92,9 @@ func (p *Player) Handler() http.Handler {
 		defer h.unsubscribe(c)
 		if l := p.LastLayouts(); l != "" {
 			fmt.Fprintf(w, "event: layouts\ndata: %s\n\n", l)
+		}
+		if l := p.LastPower(); l != "" {
+			fmt.Fprintf(w, "event: power\ndata: %s\n\n", l)
 		}
 		fl.Flush()
 		ping := time.NewTicker(15 * time.Second)

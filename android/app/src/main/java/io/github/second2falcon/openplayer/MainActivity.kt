@@ -46,6 +46,7 @@ class MainActivity : Activity() {
             return
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        Power.keepCpuAwake(applicationContext) // the player keeps running while the TV is off
         Watchdog.installCrashHandler(applicationContext)
         // The alarm only fires if the process died without re-arming it, so this launch follows a crash.
         if (intent.getBooleanExtra(Watchdog.EXTRA_RELAUNCH, false)) {

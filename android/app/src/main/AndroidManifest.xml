@@ -7,6 +7,9 @@
     <!-- Lets BootReceiver start the activity on Android 10+ / Fire OS 8. Grant over adb:
          adb shell appops set io.github.second2falcon.openplayer SYSTEM_ALERT_WINDOW allow -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- TV power (Power.kt): keep the CPU up while the screen is off, and wake the screen. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
 
     <!-- TV sticks (Mi TV Stick, Fire TV Stick): no touchscreen, leanback optional. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -43,6 +46,18 @@
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Device admin (force-lock only) so the player can sleep the stick and, over CEC, the TV:
+             adb shell dpm set-active-admin io.github.second2falcon.openplayer/.PowerAdmin -->
+        <receiver
+            android:name=".PowerAdmin"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
     </application>

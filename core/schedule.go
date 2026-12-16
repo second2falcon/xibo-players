@@ -13,6 +13,13 @@ type Schedule struct {
 	Default  int
 	Layouts  []ScheduledLayout
 	Overlays []ScheduledLayout
+	Commands []ScheduledCommand
+}
+
+// ScheduledCommand is a <command> event: run the command with this code at At.
+type ScheduledCommand struct {
+	At   time.Time
+	Code string
 }
 
 type ScheduledLayout struct {
@@ -43,6 +50,11 @@ func ParseSchedule(s string) (*Schedule, error) {
 		} `xml:"default"`
 		Layouts  []node `xml:"layout"`
 		Overlays []node `xml:"overlays>overlay"`
+		Commands []struct {
+			Date     string     `xml:"date,attr"`
+			Code     string     `xml:"code,attr"`
+			Criteria []struct{} `xml:"criteria"`
+		} `xml:"command"`
 	}
 	if err := xml.Unmarshal([]byte(s), &doc); err != nil {
 		return nil, fmt.Errorf("Schedule: %w", err)
@@ -66,6 +78,12 @@ func ParseSchedule(s string) (*Schedule, error) {
 	}
 	for _, n := range doc.Overlays {
 		out.Overlays = append(out.Overlays, conv(n, true))
+	}
+	for _, c := range doc.Commands {
+		at, err := time.ParseInLocation(cmsTime, c.Date, time.Local)
+		if err == nil && len(c.Criteria) == 0 { // criteria are not evaluated, like layouts
+			out.Commands = append(out.Commands, ScheduledCommand{at, c.Code})
+		}
 	}
 	return out, nil
 }

@@ -30,6 +30,12 @@ class ConfigActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Watchdog.disarm(this)
+        // A device admin can't be uninstalled; this lets go of it first:
+        // adb shell am start -n io.github.second2falcon.openplayer/.ConfigActivity --ez removeAdmin true
+        if (intent.getBooleanExtra("removeAdmin", false)) {
+            (getSystemService(DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager)
+                .removeActiveAdmin(Power.admin(this))
+        }
         val cfg = Config(this)
 
         fun field(hint: String, value: String, type: Int = InputType.TYPE_CLASS_TEXT) =

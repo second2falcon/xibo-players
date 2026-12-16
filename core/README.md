@@ -13,9 +13,12 @@ library in sync and serves it to XLR (xibo-layout-renderer) running in a browser
   the persisted channel, `H` heartbeats with a 95 s dead-socket timeout, reconnect with backoff,
   expired messages (`createdDt + ttl`) dropped. The core handles `collectNow`, `purgeAll` and
   `dataUpdate`; every action is also forwarded to the platform.
+- **TV power** (`power.go`): emits `power` `{"on","reason"}` from the `operatingHours` setting and
+  `tv|on` / `tv|off` commands (scheduled `<command>` events or XMR `commandAction`); state is kept in
+  `libraryDir/.power.json`. The platform sleeps/wakes the display.
 - **Local HTTP** on `127.0.0.1:9696`: `/files/*` (electron file names: `<id>.xlf`, `saveAs`,
   `layout_L_region_R_media_M.html`, `<widgetId>.json`, `html-package/<name>/`), `/info`,
-  `GET /events` (SSE: `layouts`, `xmr`, `status`, `control`, `: ping` every 15 s),
+  `GET /events` (SSE: `layouts`, `power`, `xmr`, `status`, `control`, `: ping` every 15 s),
   `POST /trigger` and `/duration/{expire,extend,set}` (re-broadcast as `control`),
   `POST /stats` and `/fault(s)` (accepted, dropped for now), and `webDir` at `/`.
 

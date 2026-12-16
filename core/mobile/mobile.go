@@ -18,7 +18,8 @@ type Listener interface {
 	OnLayouts(json string)            // {"loop":[...],"unique":[...],"overlays":[...]}
 	OnXmr(action string, json string) // raw XMR message
 	OnStatus(json string)
-	OnLog(line string) // core log lines; Go's stderr does not reach logcat from a bound library
+	OnPower(json string) // {"on":bool,"reason":string}: sleep or wake the device (and the TV over CEC)
+	OnLog(line string)   // core log lines; Go's stderr does not reach logcat from a bound library
 }
 
 type logWriter struct{ l Listener }
@@ -56,6 +57,8 @@ func Start(cfgJSON, libraryDir string, l Listener) error {
 			l.OnLayouts(data)
 		case "status":
 			l.OnStatus(data)
+		case "power":
+			l.OnPower(data)
 		case "xmr", "control":
 			var m struct{ Action string }
 			json.Unmarshal([]byte(data), &m)
