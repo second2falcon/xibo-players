@@ -48,7 +48,7 @@ func (h *hub) unsubscribe(c chan [2]string) {
 //
 //	/files/*                library (layouts, media, widget HTML, html-package/...)
 //	/info                   player info
-//	GET  /events            SSE: "layouts" and "power" (current value on connect), "xmr", "status", "control"
+//	GET  /events            SSE: "layouts", "status" and "power" (current values on connect), "xmr", "control"
 //	POST /trigger, /duration/expire|extend|set   re-broadcast on /events as "control"
 //	POST /stats, /fault(s)  accepted and dropped (proof-of-play comes later)
 //	/                       Config.WebDir, if set
@@ -75,9 +75,12 @@ func (p *Player) Handler() http.Handler {
 		files.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("GET /info", func(w http.ResponseWriter, r *http.Request) {
+		p.mu.Lock()
+		cmsURL := p.Cfg.CMSURL // set later by display-code activation
+		p.mu.Unlock()
 		writeJSON(w, map[string]any{
 			"version": p.Cfg.ClientVersion, "displayName": p.Cfg.DisplayName,
-			"hardwareKey": p.Cfg.HardwareKey, "cmsUrl": p.Cfg.CMSURL,
+			"hardwareKey": p.Cfg.HardwareKey, "cmsUrl": cmsURL,
 		})
 	})
 	mux.HandleFunc("GET /events", func(w http.ResponseWriter, r *http.Request) {
@@ -95,6 +98,12 @@ func (p *Player) Handler() http.Handler {
 		}
 		if l := p.LastPower(); l != "" {
 			fmt.Fprintf(w, "event: power\ndata: %s\n\n", l)
+		}
+		p.mu.Lock()
+		st := p.lastStatus
+		p.mu.Unlock()
+		if st != "" {
+			fmt.Fprintf(w, "event: status\ndata: %s\n\n", st)
 		}
 		fl.Flush()
 		ping := time.NewTicker(15 * time.Second)
