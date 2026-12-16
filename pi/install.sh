@@ -1,7 +1,8 @@
 #!/bin/sh
 # Installs the Xibo kiosk player on Raspberry Pi OS Lite (bookworm or trixie, 32 or 64 bit).
 # Run from the extracted release folder:
-#   sudo ./install.sh --cms-url https://cms.example.com --cms-key KEY [--name "Lobby"] [--browser chromium|cog]
+#   sudo ./install.sh [--cms-url https://cms.example.com --cms-key KEY] [--name "Lobby"] [--browser chromium|cog]
+# Without --cms-url/--cms-key the display shows a code to enter in the CMS (Displays > Add Display).
 # Safe to re-run: keeps an existing /etc/xibo-player/config.json.
 set -eu
 CMS_URL= CMS_KEY= NAME=$(hostname) BROWSER=chromium
@@ -18,8 +19,8 @@ done
 cd "$(dirname "$0")"
 [ -x xibo-player ] || { echo "xibo-player binary missing from this folder (built with NO_CORE?)"; exit 1; }
 CFG=/etc/xibo-player/config.json
-if [ ! -f $CFG ] && { [ -z "$CMS_URL" ] || [ -z "$CMS_KEY" ]; }; then
-  echo "first install needs --cms-url and --cms-key"; exit 1
+if { [ -n "$CMS_URL" ] || [ -n "$CMS_KEY" ]; } && { [ -z "$CMS_URL" ] || [ -z "$CMS_KEY" ]; }; then
+  echo "give both --cms-url and --cms-key, or neither to connect with a display code"; exit 1
 fi
 
 case $BROWSER in
@@ -49,9 +50,11 @@ rm -rf /opt/xibo-player/web && cp -r web /opt/xibo-player/web
 install -m 644 systemd/xibo-core.service systemd/xibo-kiosk.service systemd/xibo-player-fault@.service /etc/systemd/system/
 
 if [ ! -f $CFG ]; then
-  CMS_URL=$CMS_URL CMS_KEY=$CMS_KEY NAME=$NAME python3 -c 'import json, os; print(json.dumps({
-    "cmsUrl": os.environ["CMS_URL"], "cmsKey": os.environ["CMS_KEY"],
-    "displayName": os.environ["NAME"], "libraryDir": "/var/lib/xibo-player/library"}, indent=2))' > $CFG
+  # No cmsUrl/cmsKey: the core shows a display code and keeps what the CMS sends in the library dir.
+  CMS_URL=$CMS_URL CMS_KEY=$CMS_KEY NAME=$NAME python3 -c 'import json, os
+cfg = {"displayName": os.environ["NAME"], "libraryDir": "/var/lib/xibo-player/library"}
+if os.environ["CMS_URL"]: cfg.update(cmsUrl=os.environ["CMS_URL"], cmsKey=os.environ["CMS_KEY"])
+print(json.dumps(cfg, indent=2))' > $CFG
 fi
 chown root:xibo $CFG && chmod 640 $CFG  # holds the CMS key
 [ -f /etc/xibo-player/kiosk.env ] || install -m 644 kiosk.env /etc/xibo-player/kiosk.env
@@ -67,4 +70,8 @@ systemctl daemon-reload
 systemctl disable getty@tty1.service || true
 systemctl enable xibo-core.service xibo-kiosk.service
 systemctl set-default graphical.target
-echo "Installed. Reboot, then authorise display '$NAME' in the CMS."
+if grep -q cmsKey $CFG; then
+  echo "Installed. Reboot, then authorise display '$NAME' in the CMS."
+else
+  echo "Installed. Reboot; the screen shows a code. In the CMS, Displays > Add Display, enter it."
+fi
