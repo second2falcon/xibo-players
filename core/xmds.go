@@ -183,8 +183,8 @@ func (r *Registration) Int(name string, def int) int {
 }
 
 type RegisterArgs struct {
-	DisplayName, ClientType, ClientVersion, MacAddress, XMRChannel, OperatingSystem string
-	ClientCode                                                                      int
+	DisplayName, ClientType, ClientVersion, MacAddress, XMRChannel, OperatingSystem, LicenceResult string
+	ClientCode                                                                                     int
 }
 
 func (x *XMDS) RegisterDisplay(ctx context.Context, a RegisterArgs) (*Registration, error) {
@@ -196,7 +196,7 @@ func (x *XMDS) RegisterDisplay(ctx context.Context, a RegisterArgs) (*Registrati
 		str("macAddress", a.MacAddress),
 		str("xmrChannel", a.XMRChannel),
 		str("operatingSystem", a.OperatingSystem),
-		str("licenceResult", ""),
+		str("licenceResult", a.LicenceResult),
 	)
 	if err != nil {
 		return nil, err
