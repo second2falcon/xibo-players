@@ -63,7 +63,7 @@ func (p *Player) activate(ctx context.Context) (cmsURL, cmsKey string, err error
 			DeviceCode string `json:"device_code"`
 		}
 		err := call("POST", activationURL+"/generateCode", map[string]string{
-			"hardwareId": p.Cfg.HardwareKey, "type": "linux", "version": p.Cfg.ClientVersion,
+			"hardwareId": p.Cfg.HardwareKey, "type": p.Cfg.ClientType, "version": p.Cfg.ClientVersion,
 		}, &gen)
 		if err == nil && gen.UserCode == "" {
 			err = fmt.Errorf("no user_code from %s", activationURL)

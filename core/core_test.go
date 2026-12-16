@@ -257,15 +257,13 @@ func TestSafeName(t *testing.T) {
 }
 
 func TestRotation(t *testing.T) {
-	cmd := `<commands><rotation><commandString><![CDATA[270]]></commandString><validationString><![CDATA[]]></validationString></rotation></commands>`
-	tags := `<tags><tag><tagName>rotation</tagName><tagValue>90</tagValue></tag></tags>` // ignored
-	for xml, want := range map[string]int{"": 0, cmd: 270, cmd + tags: 270, tags: 0} {
-		r, err := parseRegistration(`<display status="0" code="READY"><collectInterval>60</collectInterval>` + xml + `</display>`)
+	for orientation, want := range map[string]int{"": 0, "-1": 0, "0": 0, "1": 90, "8": 180, "9": 270} {
+		r, err := parseRegistration(`<display status="0" code="READY"><orientation>` + orientation + `</orientation></display>`)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := r.Rotation(); got != want || r.Int("collectInterval", 0) != 60 {
-			t.Errorf("%q: rotation %d, want %d", xml, got, want)
+		if got := r.Rotation(); got != want {
+			t.Errorf("orientation %q: rotation %d, want %d", orientation, got, want)
 		}
 	}
 }

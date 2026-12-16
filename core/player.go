@@ -36,9 +36,10 @@ type Config struct {
 	XMRChannel    string `json:"xmrChannel,omitempty"`  // same
 	Port          int    `json:"port,omitempty"`        // local HTTP server, default 9696, bound to 127.0.0.1
 	WebDir        string `json:"webDir,omitempty"`      // served at / (the XLR host page)
-	ClientType    string `json:"clientType,omitempty"`  // default linux: gets WebSocket XMR, no licence checks
-	ClientCode    int    `json:"clientCode,omitempty"`  // default 400 (WebSocket XMR needs linux >= 400)
+	ClientType    string `json:"clientType,omitempty"`  // default linux (Pi); the Android app uses android
+	ClientCode    int    `json:"clientCode,omitempty"`  // default 400 (WebSocket XMR needs linux >= 400, android >= 408)
 	ClientVersion string `json:"clientVersion,omitempty"`
+	LicenceResult string `json:"licenceResult,omitempty"` // reported to the CMS for non-linux types (Android sends "OSS")
 }
 
 const (
@@ -240,7 +241,7 @@ func (p *Player) collect(ctx context.Context) {
 	c := p.Cfg
 	reg, err := p.xmds.RegisterDisplay(ctx, RegisterArgs{
 		DisplayName: c.DisplayName, ClientType: c.ClientType, ClientVersion: c.ClientVersion,
-		ClientCode: c.ClientCode, MacAddress: macAddress(), XMRChannel: c.XMRChannel,
+		ClientCode: c.ClientCode, MacAddress: macAddress(), XMRChannel: c.XMRChannel, LicenceResult: c.LicenceResult,
 		OperatingSystem: fmt.Sprintf(`{"os":%q,"arch":%q}`, runtime.GOOS, runtime.GOARCH),
 	})
 	if err != nil {

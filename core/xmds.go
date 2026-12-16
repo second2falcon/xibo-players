@@ -173,17 +173,14 @@ type Registration struct {
 	CheckSchedule string
 	Timezone      string
 	Settings      map[string]string // child elements of <display>, e.g. collectInterval, xmrCmsKey
-	Commands      map[string]string // display profile commands: code -> commandString
 }
 
-// Rotation is the clockwise screen rotation in degrees (0, 90, 180 or 270). The linux display
-// profile has no orientation setting, so it comes from a display profile command with code
-// "rotation" and a command string like "90".
+// Rotation is the clockwise screen rotation in degrees (0, 90, 180 or 270), from the Android display
+// profile's Orientation setting (Android ActivityInfo codes: -1 device default, 0 landscape,
+// 1 portrait, 8 reverse landscape, 9 reverse portrait). Other profile types have no such setting.
 func (r *Registration) Rotation() int {
-	if d, err := strconv.Atoi(r.Commands["rotation"]); err == nil && d%90 == 0 {
-		return (d%360 + 360) % 360
-	}
-	return 0
+	// GUESS: portrait = 90 clockwise; swap 1 and 9 if hardware shows it upside down.
+	return map[int]int{1: 90, 8: 180, 9: 270}[r.Int("orientation", 0)]
 }
 
 func (r *Registration) Int(name string, def int) int {
@@ -194,8 +191,8 @@ func (r *Registration) Int(name string, def int) int {
 }
 
 type RegisterArgs struct {
-	DisplayName, ClientType, ClientVersion, MacAddress, XMRChannel, OperatingSystem string
-	ClientCode                                                                      int
+	DisplayName, ClientType, ClientVersion, MacAddress, XMRChannel, OperatingSystem, LicenceResult string
+	ClientCode                                                                                     int
 }
 
 func (x *XMDS) RegisterDisplay(ctx context.Context, a RegisterArgs) (*Registration, error) {
@@ -207,7 +204,7 @@ func (x *XMDS) RegisterDisplay(ctx context.Context, a RegisterArgs) (*Registrati
 		str("macAddress", a.MacAddress),
 		str("xmrChannel", a.XMRChannel),
 		str("operatingSystem", a.OperatingSystem),
-		str("licenceResult", ""),
+		str("licenceResult", a.LicenceResult),
 	)
 	if err != nil {
 		return nil, err
@@ -228,29 +225,17 @@ func parseRegistration(msg string) (*Registration, error) {
 	if err := xml.Unmarshal([]byte(msg), &doc); err != nil {
 		return nil, fmt.Errorf("RegisterDisplay: %w", err)
 	}
-	r := &Registration{doc.Status, doc.Code, doc.Message, doc.CheckRF, doc.CheckSchedule, doc.Timezone,
-		map[string]string{}, map[string]string{}}
+	r := &Registration{doc.Status, doc.Code, doc.Message, doc.CheckRF, doc.CheckSchedule, doc.Timezone, map[string]string{}}
 	for _, c := range doc.Children {
-		switch c.XMLName.Local {
-		case "commands": // <commands><code><commandString>..</commandString>...</code></commands>
-			for _, cmd := range c.Children {
-				for _, f := range cmd.Children {
-					if f.XMLName.Local == "commandString" {
-						r.Commands[cmd.XMLName.Local] = strings.TrimSpace(f.Text)
-					}
-				}
-			}
-		default:
-			r.Settings[c.XMLName.Local] = strings.TrimSpace(c.Text)
-		}
+		// ponytail: nested nodes (commands, tags) are flattened to their text; parse them when commandAction is implemented.
+		r.Settings[c.XMLName.Local] = strings.TrimSpace(c.Text)
 	}
 	return r, nil
 }
 
 type xmlChild struct {
-	XMLName  xml.Name
-	Text     string     `xml:",chardata"`
-	Children []xmlChild `xml:",any"`
+	XMLName xml.Name
+	Text    string `xml:",chardata"`
 }
 
 // ---- RequiredFiles ----

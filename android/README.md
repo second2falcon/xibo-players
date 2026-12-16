@@ -9,8 +9,8 @@ first and set the player up again.
 
 - `MainActivity` is a full-screen WebView running [XLR](https://www.npmjs.com/package/@xibosignage/xibo-layout-renderer).
 - The Go player core in `../core` (gomobile AAR) does XMDS, downloads, schedule and WebSocket XMR, and serves
-  the player page plus the media library on `http://localhost:9696/`. It registers as `clientType=linux`,
-  `clientCode=400` so the CMS uses WebSocket XMR.
+  the player page plus the media library on `http://localhost:9696/`. It registers as `clientType=android`,
+  `clientCode=408` (WebSocket XMR, Android display profile) and reports its licence as `OSS`.
 
 ## Build
 
@@ -54,17 +54,16 @@ same screen. Press Menu on the remote to reopen it.
 
 ## Screen rotation (portrait screens)
 
-The player rotates itself, so it works the same on every stick (Fire TV ignores orientation requests and
-`adb shell wm` tricks). The CMS's display profile for this player type (Linux) has no Orientation setting,
-so it is set through a display profile command, with a value of `90`, `180` or `270` (degrees clockwise):
-
-1. Once: Library > Commands > add a command with code `rotation` (leave its command string empty; "Available on" empty or Linux).
-2. In the display profile's Commands tab, set the `rotation` command string to e.g. `90`.
-   Every display on that profile rotates; use a separate profile (e.g. "Portrait") for portrait screens.
+The player registers with the CMS as an Android player, so set **Orientation** in its Android display profile
+(or as a per-display override). The player rotates itself, so this works the same on every stick (Fire TV
+ignores orientation requests and `adb shell wm` tricks). Portrait and Reverse Portrait are 90 and 270 degrees;
+if the picture is upside down for how the TV is mounted, pick the other one.
 
 The change applies at the next collection (or press Collect Now), without a restart, and is remembered for
-offline boots. If `90` turns the picture the wrong way for how the TV is mounted, use `270`.
-Undo any old `adb shell wm`/`settings put system user_rotation` tweaks first, or they add up.
+offline boots. Undo any old `adb shell wm`/`settings put system user_rotation` tweaks first, or they add up.
+
+The display list shows this player as "not licensed": it reports `OSS` as its licence, and the CMS only
+records that string; nothing is blocked.
 
 ## Crash watchdog
 
