@@ -56,11 +56,11 @@ same screen. Press Menu on the remote to reopen it.
 
 The player rotates itself, so it works the same on every stick (Fire TV ignores orientation requests and
 `adb shell wm` tricks). The CMS's display profile for this player type (Linux) has no Orientation setting,
-so set it in the CMS in one of two ways, with a value of `90`, `180` or `270` (degrees clockwise):
+so it is set through a display profile command, with a value of `90`, `180` or `270` (degrees clockwise):
 
-- **Per display profile:** Library > Commands > add a command with code `rotation`, then in the display
-  profile's Commands tab set its command string to e.g. `90`. Every display on that profile rotates.
-- **Per display (wins over the profile):** edit the display and add the tag `rotation` with value e.g. `90`.
+1. Once: Library > Commands > add a command with code `rotation` (leave its command string empty; "Available on" empty or Linux).
+2. In the display profile's Commands tab, set the `rotation` command string to e.g. `90`.
+   Every display on that profile rotates; use a separate profile (e.g. "Portrait") for portrait screens.
 
 The change applies at the next collection (or press Collect Now), without a restart, and is remembered for
 offline boots. If `90` turns the picture the wrong way for how the TV is mounted, use `270`.

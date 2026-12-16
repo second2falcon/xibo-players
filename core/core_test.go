@@ -258,8 +258,8 @@ func TestSafeName(t *testing.T) {
 
 func TestRotation(t *testing.T) {
 	cmd := `<commands><rotation><commandString><![CDATA[270]]></commandString><validationString><![CDATA[]]></validationString></rotation></commands>`
-	tag := `<tags><tag><tagName>rotation</tagName><tagValue>90</tagValue></tag><tag><tagName>lobby</tagName></tag></tags>`
-	for xml, want := range map[string]int{"": 0, cmd: 270, cmd + tag: 90, tag: 90} {
+	tags := `<tags><tag><tagName>rotation</tagName><tagValue>90</tagValue></tag></tags>` // ignored
+	for xml, want := range map[string]int{"": 0, cmd: 270, cmd + tags: 270, tags: 0} {
 		r, err := parseRegistration(`<display status="0" code="READY"><collectInterval>60</collectInterval>` + xml + `</display>`)
 		if err != nil {
 			t.Fatal(err)
