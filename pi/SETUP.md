@@ -79,16 +79,23 @@ scp out/xibo-pi-arm64.tar.gz youruser@xibo-lobby.local:
 ssh youruser@xibo-lobby.local
 tar xzf xibo-pi-arm64.tar.gz
 cd xibo-pi-arm64
-sudo ./install.sh --cms-url https://cms.example.com --cms-key YOUR_CMS_SECRET_KEY --name "Lobby"
+sudo ./install.sh --name "Lobby"
 sudo reboot
+```
+
+After the reboot the screen shows a **display code**; enter it in the CMS (step 6). If you
+prefer to give the CMS address and key up front instead, add them:
+
+```sh
+sudo ./install.sh --cms-url https://cms.example.com --cms-key YOUR_CMS_SECRET_KEY --name "Lobby"
 ```
 
 Options of `install.sh`:
 
 | Option | Meaning |
 |---|---|
-| `--cms-url` | CMS address, exactly as you use it in a browser (required on first install) |
-| `--cms-key` | CMS Secret Key (required on first install) |
+| `--cms-url` | CMS address, exactly as you use it in a browser (optional, give with `--cms-key`) |
+| `--cms-key` | CMS Secret Key (optional; without both the display shows a code instead) |
 | `--name` | Display name shown in the CMS (default: the Pi's hostname) |
 | `--browser` | `chromium` (default) or `cog`, see [Tuning and options](#tuning-and-options) |
 
@@ -110,7 +117,7 @@ It is safe to run again (for example to update the player): an existing
 ## 5. The config file
 
 `install.sh` writes `/etc/xibo-player/config.json` (owner `root:xibo`, mode `640`, because it
-holds the CMS key):
+can hold the CMS key). With `--cms-url`/`--cms-key`:
 
 ```json
 {
@@ -125,8 +132,8 @@ All keys the player reads:
 
 | Key | Required | Meaning |
 |---|---|---|
-| `cmsUrl` | yes | CMS address |
-| `cmsKey` | yes | CMS Secret Key |
+| `cmsUrl` | no | CMS address. Without it (and `cmsKey`) the display shows a code; what the CMS sends back is kept in `libraryDir/.identity.json` |
+| `cmsKey` | no | CMS Secret Key |
 | `displayName` | yes | Name the display registers with |
 | `libraryDir` | yes | Where media is downloaded; must be writable by `xibo` |
 | `hardwareKey` | no | Display identity. Generated on first start and kept in `libraryDir/.identity.json` |
@@ -141,15 +148,21 @@ sudo nano /etc/xibo-player/config.json
 sudo systemctl restart xibo-core
 ```
 
-The display's identity is in `/var/lib/xibo-player/library/.identity.json`. Keep it and the
-CMS sees the same display; delete it and the Pi registers as a new display.
+The display's identity is in `/var/lib/xibo-player/library/.identity.json` (mode `600`), together
+with the CMS address and key when it was connected with a display code. Keep it and the CMS
+sees the same display; delete it and the Pi registers as a new display (and shows a new code
+if the config has no `cmsUrl`/`cmsKey`). `cmsUrl`/`cmsKey` in the config always win.
 
 ## 6. Authorise the display in the CMS
 
-1. After the reboot the screen stays black while the player waits for the CMS (the Pi player
-   has no on-screen status page yet; follow progress with `journalctl -u xibo-core -f`).
-2. In the CMS, open **Displays**. The new display appears with the name you gave it, as not
-   authorised.
+1. **With a display code** (installed without `--cms-url`/`--cms-key`): the screen shows
+   *Display code: XXXXXX*. In the CMS open **Displays → Add Display**, enter the code and
+   save. Within about 15 seconds the Pi picks up the CMS address and key and registers. The
+   code service is Xibo's own (`auth.signlicence.co.uk`), so the Pi needs internet access
+   for this step; a CMS on a closed network needs the install flags instead.
+2. In the CMS, open **Displays**. The new display appears with the name you gave it. Unless
+   *Add Display* authorised it already, it is not authorised yet and the screen says so at
+   the bottom (follow progress with `journalctl -u xibo-core -f`).
 3. Authorise it (row menu → **Authorise**, or edit the display and tick *Authorise display*).
    It gets the default *Linux* display profile.
 4. Within about 30 seconds the Pi picks up the authorisation, downloads its files, and

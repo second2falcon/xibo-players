@@ -51,6 +51,11 @@ async function start() {
       else if (route === '/duration/extend') xlr.extendWidgetDuration(id, Number(body.duration));
       else if (route === '/duration/set') xlr.setWidgetDuration(id, Number(body.duration));
     },
+    // Shows the display code (ACTIVATION) or why the CMS is not playing to us yet (e.g. not
+    // authorised). Collection errors are not shown: cached content keeps playing through them.
+    status({ code, message }) {
+      if (code !== 'ERROR') document.getElementById('status').textContent = code === 'READY' ? '' : message || code;
+    },
     xmr(msg) {
       if (msg.action === 'triggerWebhook') xlr.triggerAction(String(msg.triggerCode), msg.widgetId && String(msg.widgetId));
       // Everything else (collectNow, changeLayout, screenShot...) is the core's job.

@@ -255,3 +255,92 @@ func TestSafeName(t *testing.T) {
 		}
 	}
 }
+
+func TestDisplayCodeActivation(t *testing.T) {
+	cms := newFakeCMS(t)
+	var gens, polls int
+	var mu sync.Mutex
+	act := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch r.URL.Path {
+		case "/generateCode":
+			var b struct{ HardwareId, Type string }
+			json.NewDecoder(r.Body).Decode(&b)
+			if b.HardwareId == "" || b.Type != "linux" {
+				http.Error(w, "bad request", 400)
+				return
+			}
+			gens++
+			io.WriteString(w, `{"user_code":"ABC123","device_code":"dev"}`)
+		case "/getDetails":
+			if r.URL.Query().Get("user_code") != "ABC123" || r.URL.Query().Get("device_code") != "dev" {
+				http.Error(w, "unknown code", 404)
+				return
+			}
+			if polls++; polls < 2 {
+				io.WriteString(w, `{"message":"pending"}`)
+				return
+			}
+			json.NewEncoder(w).Encode(map[string]string{"cmsAddress": cms.URL + "/", "cmsKey": "key&1"})
+		}
+	}))
+	defer act.Close()
+	activationURL, activationPoll = act.URL, 10*time.Millisecond
+	defer func() { activationURL, activationPoll = "https://auth.signlicence.co.uk", 12500*time.Millisecond }()
+
+	lib := t.TempDir()
+	run := func() (*Player, context.CancelFunc, chan []string) {
+		statuses := make(chan []string, 100)
+		p := &Player{Cfg: Config{LibraryDir: lib, Port: freePort(t)}, Emit: func(e, d string) {
+			if e == "status" {
+				var s struct{ Code, Message string }
+				json.Unmarshal([]byte(d), &s)
+				statuses <- []string{s.Code, s.Message}
+			}
+		}}
+		ctx, cancel := context.WithCancel(context.Background())
+		go p.Run(ctx)
+		<-p.Started()
+		return p, cancel, statuses
+	}
+	waitRegister := func(n int) {
+		deadline := time.Now().Add(10 * time.Second)
+		for cms.count("registerDisplay") < n {
+			if time.Now().After(deadline) {
+				t.Fatalf("no registerDisplay #%d", n)
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	}
+
+	p, cancel, statuses := run()
+	if s := <-statuses; s[0] != "ACTIVATION" || !strings.Contains(s[1], "ABC123") {
+		t.Errorf("first status = %v, want the display code", s)
+	}
+	waitRegister(1)
+	r, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/info", p.Cfg.Port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var info struct {
+		CMSURL string `json:"cmsUrl"`
+	}
+	json.NewDecoder(r.Body).Decode(&info)
+	r.Body.Close()
+	if info.CMSURL != cms.URL {
+		t.Errorf("/info cmsUrl = %q, want %q", info.CMSURL, cms.URL)
+	}
+	cancel()
+
+	// Restart: the claimed CMS is remembered, no new code.
+	_, cancel, _ = run()
+	defer cancel()
+	n := cms.count("registerDisplay")
+	waitRegister(n + 1)
+	mu.Lock()
+	defer mu.Unlock()
+	if gens != 1 {
+		t.Errorf("generateCode called %d times, want 1", gens)
+	}
+}

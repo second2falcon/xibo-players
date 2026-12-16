@@ -16,7 +16,7 @@ import (
 )
 
 func main() {
-	cfgPath := flag.String("config", "/etc/xibo-player/config.json", "JSON config (cmsUrl, cmsKey, displayName, libraryDir, ...)")
+	cfgPath := flag.String("config", "/etc/xibo-player/config.json", "JSON config (libraryDir, displayName, optional cmsUrl+cmsKey, ...)")
 	webDir := flag.String("web-dir", "", "directory served at / (overrides webDir)")
 	port := flag.Int("port", 0, "local HTTP port on 127.0.0.1 (overrides port, default 9696)")
 	fault := flag.String("fault", "", `record a fault "code:reason" for the running player to report, then exit (for systemd OnFailure)`)
