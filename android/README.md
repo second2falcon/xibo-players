@@ -53,6 +53,16 @@ enter the code, and the player connects by itself (it uses Xibo's hosted activat
 auth.signlicence.co.uk, like the official players). Entering the address and key by hand still works on the
 same screen. Press Menu on the remote to reopen it.
 
+## Screen rotation (portrait screens)
+
+The player registers with the CMS as an Android player, so set **Orientation** in its Android display profile
+(or as a per-display override). The player rotates itself, so this works the same on every stick (Fire TV
+ignores orientation requests and `adb shell wm` tricks). Portrait and Reverse Portrait are 90 and 270 degrees;
+if the picture is upside down for how the TV is mounted, pick the other one.
+
+The change applies at the next collection (or press Collect Now), without a restart, and is remembered for
+offline boots. Undo any old `adb shell wm`/`settings put system user_rotation` tweaks first, or they add up.
+
 ## Crash watchdog
 
 If the player process dies (crash or out-of-memory kill) an alarm relaunches it within about 3 minutes, and a

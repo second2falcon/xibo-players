@@ -26,6 +26,7 @@ import android.webkit.WebViewClient
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var status: TextView
+    private lateinit var screen: FrameLayout // web + status bar, rotated as a whole
     private val ui = Handler(Looper.getMainLooper())
     private val url = "http://localhost:${Config.PORT}/"
     @Volatile private var coreStatus: String? = "Starting..."
@@ -85,10 +86,15 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setPadding(24, 12, 24, 12)
         }
-        setContentView(FrameLayout(this).apply {
+        screen = FrameLayout(this).apply {
             addView(web)
             addView(status, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START))
+        }
+        setContentView(FrameLayout(this).apply {
+            addView(screen)
+            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> layoutScreen() }
         })
+        Core.rotate = { deg -> ui.post { rotate(deg) } }
         Core.showStatus = { s -> coreStatus = s; ui.post { showStatus() } }
         showStatus()
         ui.post(heartbeat)
@@ -99,6 +105,32 @@ class MainActivity : Activity() {
             Core.start(applicationContext)
             ui.post { web.loadUrl(url) }
         }.start()
+    }
+
+    /**
+     * Rotation is done in-app by rotating the view, not with setRequestedOrientation or adb wm tricks:
+     * TV sticks (Fire TV in particular) force landscape and ignore orientation requests. The WebView
+     * is laid out with swapped width/height for 90/270, so XLR sees a real portrait viewport.
+     */
+    private fun rotate(deg: Int) {
+        val cfg = Config(this)
+        if (cfg.rotation == deg) return
+        cfg.rotation = deg
+        layoutScreen()
+        web.reload() // XLR sizes the layout once at start; reload so it fits the new viewport
+    }
+
+    private fun layoutScreen() {
+        val root = screen.parent as? View ?: return
+        val deg = Config(this).rotation
+        val swap = deg == 90 || deg == 270
+        val w = if (swap) root.height else root.width
+        val h = if (swap) root.width else root.height
+        val lp = screen.layoutParams as FrameLayout.LayoutParams
+        screen.rotation = deg.toFloat()
+        if (w == 0 || (lp.width == w && lp.height == h)) return
+        // Defer: requesting layout from inside a layout pass is ignored.
+        ui.post { screen.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.CENTER) }
     }
 
     /** Bottom bar: crash warning (if any) and CMS status until READY; hidden when both are empty. */
@@ -136,6 +168,7 @@ class MainActivity : Activity() {
         Core.push = null
         Core.screenshot = null
         Core.showStatus = null
+        Core.rotate = null
         ui.removeCallbacks(heartbeat)
         if (::web.isInitialized) web.destroy()
         super.onDestroy()

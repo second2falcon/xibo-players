@@ -51,7 +51,7 @@ const (
 //
 //	"layouts" {"loop":[...],"unique":[...],"overlays":[...]}  XLR input, electron InputLayoutType items
 //	"xmr"     the raw XMR message (has "action")               actions the platform must handle
-//	"status"  {"code","message","filesDone","filesTotal","xmrConnected","lastCollection"}
+//	"status"  {"code","message","filesDone","filesTotal","xmrConnected","lastCollection","rotation"}
 type Player struct {
 	Cfg  Config
 	Emit func(event, data string)
@@ -692,11 +692,13 @@ func (p *Player) emitStatus(code, msg string) {
 	}
 	total := len(p.files)
 	xmrUp := p.xmr != nil && p.xmr.Connected()
-	p.mu.Unlock()
-	b, _ := json.Marshal(map[string]any{"code": code, "message": msg, "filesDone": n, "filesTotal": total,
+	s := map[string]any{"code": code, "message": msg, "filesDone": n, "filesTotal": total,
 		"xmrConnected": xmrUp, "lastCollection": time.Now().Format(time.RFC3339),
-		"hardwareKey": p.Cfg.HardwareKey})
-	p.mu.Lock()
+		"hardwareKey": p.Cfg.HardwareKey}
+	if p.reg != nil && p.reg.Status == 0 {
+		s["rotation"] = p.reg.Rotation()
+	}
+	b, _ := json.Marshal(s)
 	p.lastStatus = string(b)
 	p.mu.Unlock()
 	p.Emit("status", string(b))
