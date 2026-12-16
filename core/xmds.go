@@ -173,6 +173,20 @@ type Registration struct {
 	CheckSchedule string
 	Timezone      string
 	Settings      map[string]string // child elements of <display>, e.g. collectInterval, xmrCmsKey
+	Commands      map[string]string // display profile commands: code -> commandString
+	Tags          map[string]string // display tags: name -> value ("" when the tag has none)
+}
+
+// Rotation is the clockwise screen rotation in degrees (0, 90, 180 or 270). The linux display
+// profile has no orientation setting, so it comes from a display tag "rotation" (per display,
+// wins) or a display profile command with code "rotation" (per profile), value e.g. "90".
+func (r *Registration) Rotation() int {
+	for _, v := range []string{r.Tags["rotation"], r.Commands["rotation"]} {
+		if d, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && d%90 == 0 {
+			return (d%360 + 360) % 360
+		}
+	}
+	return 0
 }
 
 func (r *Registration) Int(name string, def int) int {
@@ -217,17 +231,42 @@ func parseRegistration(msg string) (*Registration, error) {
 	if err := xml.Unmarshal([]byte(msg), &doc); err != nil {
 		return nil, fmt.Errorf("RegisterDisplay: %w", err)
 	}
-	r := &Registration{doc.Status, doc.Code, doc.Message, doc.CheckRF, doc.CheckSchedule, doc.Timezone, map[string]string{}}
+	r := &Registration{doc.Status, doc.Code, doc.Message, doc.CheckRF, doc.CheckSchedule, doc.Timezone,
+		map[string]string{}, map[string]string{}, map[string]string{}}
 	for _, c := range doc.Children {
-		// ponytail: nested nodes (commands, tags) are flattened to their text; parse them when commandAction is implemented.
-		r.Settings[c.XMLName.Local] = strings.TrimSpace(c.Text)
+		switch c.XMLName.Local {
+		case "commands": // <commands><code><commandString>..</commandString>...</code></commands>
+			for _, cmd := range c.Children {
+				for _, f := range cmd.Children {
+					if f.XMLName.Local == "commandString" {
+						r.Commands[cmd.XMLName.Local] = strings.TrimSpace(f.Text)
+					}
+				}
+			}
+		case "tags": // <tags><tag><tagName>..</tagName><tagValue>..</tagValue></tag></tags>
+			for _, tag := range c.Children {
+				var name, value string
+				for _, f := range tag.Children {
+					switch f.XMLName.Local {
+					case "tagName":
+						name = strings.TrimSpace(f.Text)
+					case "tagValue":
+						value = strings.TrimSpace(f.Text)
+					}
+				}
+				r.Tags[name] = value
+			}
+		default:
+			r.Settings[c.XMLName.Local] = strings.TrimSpace(c.Text)
+		}
 	}
 	return r, nil
 }
 
 type xmlChild struct {
-	XMLName xml.Name
-	Text    string `xml:",chardata"`
+	XMLName  xml.Name
+	Text     string     `xml:",chardata"`
+	Children []xmlChild `xml:",any"`
 }
 
 // ---- RequiredFiles ----
