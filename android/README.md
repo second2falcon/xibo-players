@@ -9,8 +9,9 @@ first and set the player up again.
 
 - `MainActivity` is a full-screen WebView running [XLR](https://www.npmjs.com/package/@xibosignage/xibo-layout-renderer).
 - The Go player core in `../core` (gomobile AAR) does XMDS, downloads, schedule and WebSocket XMR, and serves
-  the player page plus the media library on `http://localhost:9696/`. It registers as `clientType=linux`,
-  `clientCode=400` so the CMS uses WebSocket XMR.
+  the player page plus the media library on `http://localhost:9696/`. It registers as `clientType=android`,
+  `clientCode=408` (WebSocket XMR, Android display profile) and reports its licence as `OSS`. The CMS only
+  records that string (nothing is blocked), so the display list shows the player as "not licensed".
 
 ## Build
 
