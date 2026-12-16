@@ -83,7 +83,7 @@ From the CMS, either or both:
 - **Scheduled commands.** In Displays > Commands add a command, e.g. code `TVON` with command string `tv|on`, and
   `TVOFF` with `tv|off`. Schedule them (Schedule > Add Event > Command), or send one now from the display's
   Send Command menu. A command holds until operating hours next open or close (or until the next command).
-- **Operating hours.** Pick a day part as Operating Hours in the Linux display profile. The TV is on inside it and off
+- **Operating hours.** Pick a day part as Operating Hours in the display profile (Android, or Linux on older builds). The TV is on inside it and off
   outside it; day-part exceptions per weekday apply, with start = end meaning closed all day. The stock CMS only sends
   the day part's id, so this needs the CMS change that sends its times as `operatingHours`.
 
