@@ -11,6 +11,7 @@ type nopListener struct{ logs chan string }
 func (nopListener) OnLayouts(string)     {}
 func (nopListener) OnXmr(string, string) {}
 func (nopListener) OnStatus(string)      {}
+func (nopListener) OnPower(string)       {}
 func (n nopListener) OnLog(line string) {
 	select {
 	case n.logs <- line:
