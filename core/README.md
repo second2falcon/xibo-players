@@ -35,6 +35,13 @@ duration, code, isOverlay`). The loop falls back to the default layout, then to 
 Optional: `hardwareKey`, `xmrChannel` (generated once and kept in `libraryDir/.identity.json`),
 `clientType`, `clientCode`, `clientVersion`.
 
+`cmsUrl`/`cmsKey` are optional too. Without them the core gets a display code from Xibo's
+activation service (`auth.signlicence.co.uk`, as electron and the Android app do), emits it as
+`status` `{"code":"ACTIVATION","message":"Display code: …"}`, polls until the code is entered
+in the CMS (Displays → Add Display), keeps the address and key in `.identity.json` (mode 600)
+and carries on as normal. Config values always win over the stored ones. `/events` replays the
+last `status` on connect, like `layouts`.
+
 ## Use
 
 ```sh

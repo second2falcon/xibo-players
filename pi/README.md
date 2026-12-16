@@ -32,17 +32,18 @@ Flash Raspberry Pi OS Lite (64-bit recommended, trixie) with SSH enabled, then:
 
 ```sh
 tar xzf xibo-pi-arm64.tar.gz && cd xibo-pi-arm64
-sudo ./install.sh --cms-url https://cms.example.com --cms-key YOUR_CMS_KEY --name "Lobby"
+sudo ./install.sh --name "Lobby"   # optional: --cms-url https://cms.example.com --cms-key KEY
 sudo reboot
 ```
 
-Authorise the display in the CMS. It registers as `clientType=linux`, so the CMS uses WebSocket XMR.
+Without `--cms-url`/`--cms-key` the screen shows a display code: enter it in the CMS under
+Displays → Add Display (needs internet, Xibo's code service). Otherwise authorise the display in the CMS. It registers as `clientType=linux`, so the CMS uses WebSocket XMR.
 
 | Path | What |
 |---|---|
-| `/etc/xibo-player/config.json` | CMS URL/key, name, library dir. root:xibo, mode 640 (holds the CMS key). |
+| `/etc/xibo-player/config.json` | Name, library dir, optional CMS URL/key. root:xibo, mode 640. |
 | `/etc/xibo-player/kiosk.env` | `BROWSER=chromium` or `cog`, extra browser flags. |
-| `/var/lib/xibo-player/library` | Downloaded media, plus `.identity.json` (hardwareKey, xmrChannel). |
+| `/var/lib/xibo-player/library` | Downloaded media, plus `.identity.json` (hardwareKey, xmrChannel, CMS URL/key from a display code; mode 600). |
 | `journalctl -u xibo-core -u xibo-kiosk` | Logs. |
 
 If the core or the browser crashes 5 times in 10 minutes, `xibo-player-fault@.service` records a fault
@@ -86,4 +87,4 @@ Chromium against `fake-core.py`, with the loop delivered over `/events`.
 ## Not in v1
 
 Screenshots (`SubmitScreenShot` needs a Wayland grab, e.g. `grim`), display power/HDMI-CEC,
-on-screen first-run configuration (use the install flags), Wi-Fi setup, read-only root.
+on-screen typing of the CMS address (use the display code or the install flags), Wi-Fi setup, read-only root.

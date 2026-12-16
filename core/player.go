@@ -25,7 +25,8 @@ import (
 	"time"
 )
 
-// Config is the player's JSON config. Only cmsUrl, cmsKey and libraryDir are required.
+// Config is the player's JSON config. Only libraryDir is required: without cmsUrl and cmsKey
+// the core gets them with a display (activation) code, see activate.go.
 type Config struct {
 	CMSURL        string `json:"cmsUrl"`
 	CMSKey        string `json:"cmsKey"`
@@ -67,6 +68,8 @@ type Player struct {
 	xmr        *XMR
 	xmrCancel  context.CancelFunc
 	md5Cache   map[string]string // "name|size|mtime" -> md5
+	lastStatus string            // last "status" JSON emitted
+	id         identity
 
 	collectCh chan struct{}
 	startOnce sync.Once
@@ -82,10 +85,9 @@ func (p *Player) Started() <-chan struct{} {
 // Run validates the config, starts the HTTP server and runs the loop until ctx is done.
 func (p *Player) Run(ctx context.Context) error {
 	c := &p.Cfg
-	if c.CMSURL == "" || c.CMSKey == "" || c.LibraryDir == "" {
-		return errors.New("config needs cmsUrl, cmsKey and libraryDir")
+	if c.LibraryDir == "" {
+		return errors.New("config needs libraryDir")
 	}
-	c.CMSURL = strings.TrimRight(c.CMSURL, "/")
 	if c.Port == 0 {
 		c.Port = 9696
 	}
@@ -113,8 +115,6 @@ func (p *Player) Run(ctx context.Context) error {
 	p.done = map[string]bool{}
 	p.md5Cache = map[string]string{}
 	p.collectCh = make(chan struct{}, 1)
-	p.xmds = &XMDS{CMSURL: c.CMSURL, ServerKey: c.CMSKey, HardwareKey: c.HardwareKey,
-		HTTP: &http.Client{Timeout: 10 * time.Minute}}
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", c.Port))
 	if err != nil {
@@ -128,6 +128,25 @@ func (p *Player) Run(ctx context.Context) error {
 	log.Printf("player: hardwareKey %s, xmrChannel %s, serving on %s", c.HardwareKey, c.XMRChannel, ln.Addr())
 
 	p.emitLayouts() // splash until the first schedule arrives
+	if c.CMSURL == "" || c.CMSKey == "" {
+		url, key, err := p.activate(ctx)
+		if err != nil {
+			return nil // ctx done
+		}
+		p.mu.Lock()
+		c.CMSURL, c.CMSKey = url, key
+		p.mu.Unlock()
+		p.emitStatus("CONNECTING", "Connecting to "+url)
+		p.id.CMSURL, p.id.CMSKey = url, key
+		if err := p.saveIdentity(); err != nil {
+			return err
+		}
+	}
+	p.mu.Lock()
+	c.CMSURL = strings.TrimRight(c.CMSURL, "/")
+	p.mu.Unlock()
+	p.xmds = &XMDS{CMSURL: c.CMSURL, ServerKey: c.CMSKey, HardwareKey: c.HardwareKey,
+		HTTP: &http.Client{Timeout: 10 * time.Minute}}
 	interval := 5 * time.Minute
 	tick := time.NewTicker(time.Minute) // schedule re-evaluation
 	defer tick.Stop()
@@ -178,11 +197,18 @@ func (p *Player) setting(name string, def int) int {
 	return p.reg.Int(name, def)
 }
 
+// identity is libraryDir/.identity.json (mode 600, never served under /files/).
+type identity struct {
+	HardwareKey, XMRChannel string
+	// From display-code activation; only used when the config has no cmsUrl/cmsKey.
+	CMSURL string `json:",omitempty"`
+	CMSKey string `json:",omitempty"`
+}
+
 func (p *Player) loadIdentity() error {
-	path := filepath.Join(p.Cfg.LibraryDir, ".identity.json")
-	var id struct{ HardwareKey, XMRChannel string }
-	if b, err := os.ReadFile(path); err == nil {
-		json.Unmarshal(b, &id)
+	id := &p.id
+	if b, err := os.ReadFile(filepath.Join(p.Cfg.LibraryDir, ".identity.json")); err == nil {
+		json.Unmarshal(b, id)
 	}
 	if p.Cfg.HardwareKey == "" {
 		if id.HardwareKey == "" {
@@ -197,8 +223,15 @@ func (p *Player) loadIdentity() error {
 		p.Cfg.XMRChannel = id.XMRChannel
 	}
 	id.HardwareKey, id.XMRChannel = p.Cfg.HardwareKey, p.Cfg.XMRChannel
-	b, _ := json.Marshal(id)
-	return os.WriteFile(path, b, 0o600)
+	if p.Cfg.CMSURL == "" || p.Cfg.CMSKey == "" {
+		p.Cfg.CMSURL, p.Cfg.CMSKey = id.CMSURL, id.CMSKey
+	}
+	return p.saveIdentity()
+}
+
+func (p *Player) saveIdentity() error {
+	b, _ := json.Marshal(p.id)
+	return os.WriteFile(filepath.Join(p.Cfg.LibraryDir, ".identity.json"), b, 0o600)
 }
 
 // collect is one XMDS cycle. Minimum viable loop from the protocol map:
@@ -662,6 +695,9 @@ func (p *Player) emitStatus(code, msg string) {
 	b, _ := json.Marshal(map[string]any{"code": code, "message": msg, "filesDone": n, "filesTotal": total,
 		"xmrConnected": xmrUp, "lastCollection": time.Now().Format(time.RFC3339),
 		"hardwareKey": p.Cfg.HardwareKey})
+	p.mu.Lock()
+	p.lastStatus = string(b)
+	p.mu.Unlock()
 	p.Emit("status", string(b))
 }
 
