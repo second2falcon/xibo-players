@@ -37,10 +37,12 @@ class Config(private val ctx: Context) {
         .put("hardwareKey", hardwareKey)
         .put("displayName", displayName)
         .put("xmrChannel", xmrChannel)
-        // Registering as linux >= 400 gets WebSocket XMR and no commercial licence check
-        // (see protocol/player-protocol-map.md in the project files).
-        .put("clientType", "linux")
-        .put("clientCode", 400)
+        // Registering as android gets the Android display profile (Orientation etc.); WebSocket XMR
+        // needs android >= 408. The CMS only records the licence string we report, it enforces nothing;
+        // anything but "licensed"/"trial" shows as "not licensed" in the display list.
+        .put("clientType", "android")
+        .put("clientCode", 408)
+        .put("licenceResult", "OSS")
         .put("clientVersion", "android-" + ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName)
         .put("port", PORT)
         .put("webDir", webDir)
