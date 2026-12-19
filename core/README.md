@@ -25,7 +25,8 @@ library in sync and serves it to XLR (xibo-layout-renderer) running in a browser
 `layouts` JSON: `{"loop":[...],"unique":[...],"overlays":[...]}`, items in electron's
 InputLayoutType shape (`layoutId, path, shortPath, response, scheduleId, shareOfVoice,
 duration, code, isOverlay`). The loop falls back to the default layout, then to the splash
-(`layoutId 0`).
+(`layoutId 0`). The last schedule and file list are saved in the library (`.schedule.xml`,
+`.files.json`), so after a restart without the CMS the player keeps playing what it has on disk.
 
 ## Config
 

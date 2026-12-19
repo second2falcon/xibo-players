@@ -120,6 +120,7 @@ func (p *Player) Run(ctx context.Context) error {
 	p.done = map[string]bool{}
 	p.md5Cache = map[string]string{}
 	p.collectCh = make(chan struct{}, 1)
+	p.loadLastSchedule()
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", c.Port))
 	if err != nil {
@@ -132,7 +133,7 @@ func (p *Player) Run(ctx context.Context) error {
 	close(p.started)
 	log.Printf("player: hardwareKey %s, xmrChannel %s, serving on %s", c.HardwareKey, c.XMRChannel, ln.Addr())
 
-	p.emitLayouts()                    // splash until the first schedule arrives
+	p.emitLayouts()                    // last saved schedule, or splash until the first one arrives
 	p.updatePower(time.Now(), nil, "") // saved state, so a reboot at night keeps the TV off
 	if c.CMSURL == "" || c.CMSKey == "" {
 		url, key, err := p.activate(ctx)
@@ -287,6 +288,9 @@ func (p *Player) collect(ctx context.Context) {
 			p.schedule = sch
 			p.mu.Unlock()
 			p.checkSched = reg.CheckSchedule
+			if err := writeAtomic(filepath.Join(p.Cfg.LibraryDir, scheduleFile), []byte(s)); err != nil {
+				log.Printf("collect: save schedule: %v", err)
+			}
 		}
 	}
 	p.emitLayouts()
@@ -299,6 +303,35 @@ func (p *Player) collect(ctx context.Context) {
 		log.Printf("collect: reportFaults: %v", err)
 	}
 	p.emitStatus(reg.Code, reg.Message)
+}
+
+// The last schedule and file list are kept in the library (dot files are never served), so a
+// restart while the CMS is unreachable keeps playing instead of showing the splash.
+const scheduleFile, filesFile = ".schedule.xml", ".files.json"
+
+// loadLastSchedule restores them. A file counts as downloaded if it is on disk: downloads are
+// renamed into place only once complete. The CMS checksums stay empty, so the first
+// collection that reaches the CMS refreshes both.
+func (p *Player) loadLastSchedule() {
+	dir := p.Cfg.LibraryDir
+	if b, err := os.ReadFile(filepath.Join(dir, scheduleFile)); err == nil {
+		if sch, err := ParseSchedule(string(b)); err == nil {
+			p.schedule = sch
+		} else {
+			log.Printf("player: saved schedule: %v", err)
+		}
+	}
+	b, err := os.ReadFile(filepath.Join(dir, filesFile))
+	if err != nil || json.Unmarshal(b, &p.files) != nil {
+		return
+	}
+	for _, f := range p.files {
+		if n := f.LocalName(); n != "" {
+			_, err := os.Stat(filepath.Join(dir, n))
+			p.done[n] = err == nil
+		}
+	}
+	log.Printf("player: loaded last schedule (%d files)", len(p.files))
 }
 
 func (p *Player) missingFiles() bool {
@@ -342,6 +375,11 @@ func (p *Player) syncFiles(ctx context.Context) error {
 	p.mu.Lock()
 	p.files, p.done = fl.Files, done
 	p.mu.Unlock()
+	if b, err := json.Marshal(fl.Files); err == nil {
+		if err := writeAtomic(filepath.Join(p.Cfg.LibraryDir, filesFile), b); err != nil {
+			log.Printf("files: save list: %v", err)
+		}
+	}
 	return p.xmds.MediaInventory(ctx, inv)
 }
 
