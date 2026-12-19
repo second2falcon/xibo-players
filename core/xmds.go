@@ -175,6 +175,14 @@ type Registration struct {
 	Settings      map[string]string // child elements of <display>, e.g. collectInterval, xmrCmsKey
 }
 
+// Rotation is the clockwise screen rotation in degrees (0, 90, 180 or 270), from the Android display
+// profile's Orientation setting (Android ActivityInfo codes: -1 device default, 0 landscape,
+// 1 portrait, 8 reverse landscape, 9 reverse portrait). Other profile types have no such setting.
+func (r *Registration) Rotation() int {
+	// GUESS: portrait = 90 clockwise; swap 1 and 9 if hardware shows it upside down.
+	return map[int]int{1: 90, 8: 180, 9: 270}[r.Int("orientation", 0)]
+}
+
 func (r *Registration) Int(name string, def int) int {
 	if v, err := strconv.Atoi(r.Settings[name]); err == nil {
 		return v
