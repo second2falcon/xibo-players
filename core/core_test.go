@@ -256,6 +256,18 @@ func TestSafeName(t *testing.T) {
 	}
 }
 
+func TestRotation(t *testing.T) {
+	for orientation, want := range map[string]int{"": 0, "-1": 0, "0": 0, "1": 90, "8": 180, "9": 270} {
+		r, err := parseRegistration(`<display status="0" code="READY"><orientation>` + orientation + `</orientation></display>`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := r.Rotation(); got != want {
+			t.Errorf("orientation %q: rotation %d, want %d", orientation, got, want)
+		}
+	}
+}
+
 func TestDisplayCodeActivation(t *testing.T) {
 	cms := newFakeCMS(t)
 	var gens, polls int

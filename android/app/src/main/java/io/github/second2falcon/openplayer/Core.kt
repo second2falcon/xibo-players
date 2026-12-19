@@ -25,6 +25,9 @@ object Core : Listener {
     /** Shows a one-line status on screen (null hides it); set by MainActivity. */
     @Volatile var showStatus: ((String?) -> Unit)? = null
 
+    /** Applies a screen rotation in degrees from the CMS; set by MainActivity. */
+    @Volatile var rotate: ((Int) -> Unit)? = null
+
     /** Grabs the screen as JPEG; set by MainActivity. */
     @Volatile var screenshot: (() -> ByteArray?)? = null
 
@@ -114,6 +117,7 @@ object Core : Listener {
         // Keep the CMS state visible until the display is READY (e.g. WAITING = not authorised yet).
         val o = JSONObject(json)
         val code = o.optString("code")
+        if (o.has("rotation")) rotate?.invoke(o.getInt("rotation"))
         showStatus?.invoke(if (code == "READY") null else "CMS: $code ${o.optString("message")}")
     }
 

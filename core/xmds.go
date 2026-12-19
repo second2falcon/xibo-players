@@ -176,6 +176,14 @@ type Registration struct {
 	Commands      map[string]string // <commands>: command code -> commandString, e.g. TVON -> "tv|on"
 }
 
+// Rotation is the clockwise screen rotation in degrees (0, 90, 180 or 270), from the Android display
+// profile's Orientation setting (Android ActivityInfo codes: -1 device default, 0 landscape,
+// 1 portrait, 8 reverse landscape, 9 reverse portrait). Other profile types have no such setting.
+func (r *Registration) Rotation() int {
+	// GUESS: portrait = 90 clockwise; swap 1 and 9 if hardware shows it upside down.
+	return map[int]int{1: 90, 8: 180, 9: 270}[r.Int("orientation", 0)]
+}
+
 func (r *Registration) Int(name string, def int) int {
 	if v, err := strconv.Atoi(r.Settings[name]); err == nil {
 		return v
@@ -184,8 +192,8 @@ func (r *Registration) Int(name string, def int) int {
 }
 
 type RegisterArgs struct {
-	DisplayName, ClientType, ClientVersion, MacAddress, XMRChannel, OperatingSystem string
-	ClientCode                                                                      int
+	DisplayName, ClientType, ClientVersion, MacAddress, XMRChannel, OperatingSystem, LicenceResult string
+	ClientCode                                                                                     int
 }
 
 func (x *XMDS) RegisterDisplay(ctx context.Context, a RegisterArgs) (*Registration, error) {
@@ -197,7 +205,7 @@ func (x *XMDS) RegisterDisplay(ctx context.Context, a RegisterArgs) (*Registrati
 		str("macAddress", a.MacAddress),
 		str("xmrChannel", a.XMRChannel),
 		str("operatingSystem", a.OperatingSystem),
-		str("licenceResult", ""),
+		str("licenceResult", a.LicenceResult),
 	)
 	if err != nil {
 		return nil, err

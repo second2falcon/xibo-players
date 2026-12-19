@@ -218,6 +218,7 @@ Apply changes with `sudo systemctl restart xibo-kiosk`.
   720p videos.
 - The Chromium flags in `/opt/xibo-player/xibo-kiosk` are picked for 1 GB of RAM but not yet
   measured **(unverified)**.
+- To compare the two browsers on your Pi before choosing, follow [BENCH.md](BENCH.md).
 
 Screen resolution comes from the screen over HDMI. To force one, add e.g.
 `video=HDMI-A-1:1920x1080@60` to the end of the line in `/boot/firmware/cmdline.txt` and reboot.

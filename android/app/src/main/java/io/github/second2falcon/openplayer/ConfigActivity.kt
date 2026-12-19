@@ -98,7 +98,7 @@ class ConfigActivity : Activity() {
             try {
                 val gen = http("POST", "$ACTIVATION/generateCode", JSONObject()
                     .put("hardwareId", cfg.hardwareKey)
-                    .put("type", "linux")
+                    .put("type", "android")
                     .put("version", packageManager.getPackageInfo(packageName, 0).versionName)
                     .toString())
                 val userCode = gen.getString("user_code")

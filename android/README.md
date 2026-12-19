@@ -9,8 +9,9 @@ first and set the player up again.
 
 - `MainActivity` is a full-screen WebView running [XLR](https://www.npmjs.com/package/@xibosignage/xibo-layout-renderer).
 - The Go player core in `../core` (gomobile AAR) does XMDS, downloads, schedule and WebSocket XMR, and serves
-  the player page plus the media library on `http://localhost:9696/`. It registers as `clientType=linux`,
-  `clientCode=400` so the CMS uses WebSocket XMR.
+  the player page plus the media library on `http://localhost:9696/`. It registers as `clientType=android`,
+  `clientCode=408` (WebSocket XMR, Android display profile) and reports its licence as `OSS`. The CMS only
+  records that string (nothing is blocked), so the display list shows the player as "not licensed".
 
 ## Build
 
@@ -51,6 +52,65 @@ Easiest setup: on first start the player shows an activation code. In the CMS go
 enter the code, and the player connects by itself (it uses Xibo's hosted activation service at
 auth.signlicence.co.uk, like the official players). Entering the address and key by hand still works on the
 same screen. Press Menu on the remote to reopen it.
+
+## Picture sharpness: 720p vs 1080p
+
+Many sticks send 1080p to the TV but draw apps on a 1280x720 canvas and stretch it. The player's WebView draws
+on that canvas, so text is rendered at 720p and comes out soft. An app cannot change this itself
+([Fire TV display and layout](https://developer.amazon.com/docs/fire-tv/display-and-layout.html)). Force a
+1080p canvas once over adb (density 320 is the standard for 1080p, so menus keep their normal size). It is
+independent of the player's rotation.
+
+## adb cheat sheet
+
+Run these once per stick after `adb connect <stick-ip>`. Check with `adb shell wm size` / `adb shell wm density`.
+
+```sh
+# Install / update
+adb install -r open-player-for-xibo-<version>-release.apk
+
+# Start on boot on Android 10+ / Fire OS 8
+adb shell appops set io.github.second2falcon.openplayer SYSTEM_ALERT_WINDOW allow
+
+# Sharp text: draw apps at 1080p instead of 720p
+adb shell wm size 1920x1080
+adb shell wm density 320
+
+# Rotation is done by the player (display profile > Orientation); make sure Android itself is not rotated
+adb shell wm user-rotation free
+adb shell settings put system user_rotation 0
+adb shell settings put system accelerometer_rotation 0
+
+# TV on/off (builds with TV power support): let the player put the stick to sleep
+adb shell dpm set-active-admin io.github.second2falcon.openplayer/.PowerAdmin
+
+adb reboot
+```
+
+Undo everything (back to the stick's defaults):
+
+```sh
+adb shell wm size reset
+adb shell wm density reset
+adb shell wm overscan reset   # older Android only; an error on newer versions is fine
+adb shell wm user-rotation free
+adb shell settings put system user_rotation 0
+# TV power admin: must be off before uninstalling. dpm remove-active-admin is refused for non-test
+# apps, so the player releases it itself (or use Settings > Security > Device admin apps):
+adb shell am start -n io.github.second2falcon.openplayer/.ConfigActivity --ez removeAdmin true
+adb shell appops set io.github.second2falcon.openplayer SYSTEM_ALERT_WINDOW default
+adb reboot
+```
+
+## Screen rotation (portrait screens)
+
+The player registers with the CMS as an Android player, so set **Orientation** in its Android display profile
+(or as a per-display override). The player rotates itself, so this works the same on every stick (Fire TV
+ignores orientation requests and `adb shell wm` tricks). Portrait and Reverse Portrait are 90 and 270 degrees;
+if the picture is upside down for how the TV is mounted, pick the other one.
+
+The change applies at the next collection (or press Collect Now), without a restart, and is remembered for
+offline boots. Undo any old Android rotation tweaks first (see the adb cheat sheet), or they add up.
 
 ## Crash watchdog
 
