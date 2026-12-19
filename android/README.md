@@ -53,6 +53,11 @@ enter the code, and the player connects by itself (it uses Xibo's hosted activat
 auth.signlicence.co.uk, like the official players). Entering the address and key by hand still works on the
 same screen. Press Menu on the remote to reopen it.
 
+## Offline
+
+If the CMS is unreachable after a reboot or a crash, the player keeps playing the last schedule it
+received, from the media already on the stick. The status line shows the CMS error until it connects again.
+
 ## Crash watchdog
 
 If the player process dies (crash or out-of-memory kill) an alarm relaunches it within about 3 minutes, and a
