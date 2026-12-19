@@ -238,6 +238,29 @@ func TestCollectionAndXMR(t *testing.T) {
 	if line1 != "event: layouts\n" {
 		t.Errorf("SSE first line %q", line1)
 	}
+
+	// Restart with the CMS unreachable: the saved schedule plays straight away, not the splash.
+	cancel()
+	off := make(chan string, 10)
+	p2 := &Player{Cfg: Config{CMSURL: "http://127.0.0.1:1", CMSKey: "key&1", LibraryDir: lib, Port: freePort(t)},
+		Emit: func(e, d string) {
+			if e == "layouts" {
+				off <- d
+			}
+		}}
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	defer cancel2()
+	go p2.Run(ctx2)
+	select {
+	case d := <-off:
+		var l2 struct{ Loop []layoutItem }
+		json.Unmarshal([]byte(d), &l2)
+		if len(l2.Loop) != 1 || l2.Loop[0].LayoutID != 5 || l2.Loop[0].Code != "lobby" {
+			t.Errorf("offline restart loop = %s", d)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("no layouts after offline restart")
+	}
 }
 
 func TestRegisterFault(t *testing.T) {
