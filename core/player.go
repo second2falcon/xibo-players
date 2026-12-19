@@ -52,6 +52,7 @@ const (
 //	"layouts" {"loop":[...],"unique":[...],"overlays":[...]}  XLR input, electron InputLayoutType items
 //	"xmr"     the raw XMR message (has "action")               actions the platform must handle
 //	"status"  {"code","message","filesDone","filesTotal","xmrConnected","lastCollection","rotation"}
+//	"power"   {"on":bool,"reason":string}                     switch the screen/TV (see power.go)
 type Player struct {
 	Cfg  Config
 	Emit func(event, data string)
@@ -69,7 +70,10 @@ type Player struct {
 	xmr        *XMR
 	xmrCancel  context.CancelFunc
 	md5Cache   map[string]string // "name|size|mtime" -> md5
-	lastStatus string            // last "status" JSON emitted
+	power      *powerFile        // see power.go
+	powerOn    *bool             // last emitted
+	lastPower  string
+	lastStatus string // last "status" JSON emitted
 	id         identity
 
 	collectCh chan struct{}
@@ -129,7 +133,8 @@ func (p *Player) Run(ctx context.Context) error {
 	close(p.started)
 	log.Printf("player: hardwareKey %s, xmrChannel %s, serving on %s", c.HardwareKey, c.XMRChannel, ln.Addr())
 
-	p.emitLayouts() // last saved schedule, or splash until the first one arrives
+	p.emitLayouts()                    // last saved schedule, or splash until the first one arrives
+	p.updatePower(time.Now(), nil, "") // saved state, so a reboot at night keeps the TV off
 	if c.CMSURL == "" || c.CMSKey == "" {
 		url, key, err := p.activate(ctx)
 		if err != nil {
@@ -170,6 +175,7 @@ func (p *Player) Run(ctx context.Context) error {
 			next = time.Now()
 		case <-tick.C:
 			p.emitLayouts()
+			p.updatePower(time.Now(), nil, "")
 		case <-time.After(time.Until(next)):
 		}
 	}
@@ -288,6 +294,7 @@ func (p *Player) collect(ctx context.Context) {
 		}
 	}
 	p.emitLayouts()
+	p.updatePower(time.Now(), nil, "")
 
 	if err := p.xmds.NotifyStatus(ctx, p.statusJSON()); err != nil {
 		log.Printf("collect: notifyStatus: %v", err)
@@ -667,6 +674,10 @@ func (p *Player) onXMR(action string, raw []byte) {
 		p.done = map[string]bool{} // missingFiles() now forces a fresh RequiredFiles
 		p.mu.Unlock()
 		p.CollectNow()
+	case "commandAction":
+		var m struct{ CommandCode string }
+		json.Unmarshal(raw, &m)
+		go p.runCommand(m.CommandCode)
 	case "dataUpdate":
 		var m struct {
 			WidgetID any `json:"widgetId"`
@@ -674,7 +685,7 @@ func (p *Player) onXMR(action string, raw []byte) {
 		json.Unmarshal(raw, &m)
 		go p.refreshWidget(fmt.Sprint(m.WidgetID))
 	}
-	// screenShot, changeLayout, overlayLayout, revertToSchedule, commandAction,
+	// screenShot, changeLayout, overlayLayout, revertToSchedule,
 	// triggerWebhook, criteriaUpdate, clearStatsAndLogs: the platform decides.
 	p.Emit("xmr", string(raw))
 }

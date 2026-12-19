@@ -100,8 +100,9 @@ adb shell wm density reset
 adb shell wm overscan reset   # older Android only; an error on newer versions is fine
 adb shell wm user-rotation free
 adb shell settings put system user_rotation 0
-# TV power admin: Android only lets you remove it in Settings > Security > Device admin apps
-# (dpm remove-active-admin is refused for non-test apps); it must be off before uninstalling.
+# TV power admin: must be off before uninstalling. dpm remove-active-admin is refused for non-test
+# apps, so the player releases it itself (or use Settings > Security > Device admin apps):
+adb shell am start -n io.github.second2falcon.openplayer/.ConfigActivity --ez removeAdmin true
 adb shell appops set io.github.second2falcon.openplayer SYSTEM_ALERT_WINDOW default
 adb reboot
 ```
@@ -125,7 +126,37 @@ crashed WebView is rebuilt on the spot. Five or more crashes within 10 minutes s
 Logs: `adb logcat -c`, start the player, wait a minute, then
 `adb logcat -d -s XiboCore XiboGo XiboWeb XiboWatchdog AndroidRuntime`.
 
+## TV on and off (HDMI-CEC)
+
+The player switches the TV by putting the stick to sleep and waking it. With HDMI-CEC on, Android then sends the
+TV Standby or One Touch Play, as when you press the remote's power button. The TV and the stick can be on separate
+power; the stick stays powered and keeps running the player (and its schedule) while the TV is off.
+
+One-time setup:
+
+```sh
+# Lets the player put the stick to sleep (device admin with only the "lock screen" policy)
+adb shell dpm set-active-admin io.github.second2falcon.openplayer/.PowerAdmin
+```
+
+Turn on CEC on both sides: on the TV (Anynet+, Bravia Sync, SimpLink, ...), on a Fire TV Stick in
+Settings > Display & Sounds > HDMI CEC Device Control, on a Mi TV Stick under Settings > Device Preferences
+(HDMI-CEC / HDMI control, including the auto power on and off options; names vary by firmware).
+
+From the CMS, either or both:
+
+- **Scheduled commands.** In Displays > Commands add a command, e.g. code `TVON` with command string `tv|on`, and
+  `TVOFF` with `tv|off`. Schedule them (Schedule > Add Event > Command), or send one now from the display's
+  Send Command menu. A command holds until operating hours next open or close (or until the next command).
+- **Operating hours.** Pick a day part as Operating Hours in the display profile (Android, or Linux on older builds). The TV is on inside it and off
+  outside it; day-part exceptions per weekday apply, with start = end meaning closed all day. The stock CMS only sends
+  the day part's id, so this needs the CMS change that sends its times as `operatingHours`.
+
+The last command is kept across reboots, so a stick that restarts at night keeps the TV off. Logs: `XiboPower`.
+To uninstall later, release the device admin first:
+`adb shell am start -n io.github.second2falcon.openplayer/.ConfigActivity --ez removeAdmin true`.
+
 ## Not in v1
 
-Proof-of-play stats and logs to the CMS, overlays/revertToSchedule over XMR, commands,
+Proof-of-play stats and logs to the CMS, overlays/revertToSchedule over XMR, commands other than TV power,
 a foreground service. Screenshots (XMR `screenShot`) do not capture playing video. The page logs XLR stats and faults to logcat (`XiboWeb`).

@@ -32,11 +32,13 @@ object Core : Listener {
     @Volatile var screenshot: (() -> ByteArray?)? = null
 
     private var running = false
+    private var appCtx: Context? = null
 
     /** Never throws: failures are logged and shown on screen. */
     @Synchronized
     fun start(ctx: Context) {
         if (running) return
+        appCtx = ctx.applicationContext
         val cfg = Config(ctx)
         if (!cfg.isConfigured) return
         Log.i(TAG, "starting core for ${cfg.cmsUrl}")
@@ -94,6 +96,16 @@ object Core : Listener {
         Log.i(TAG, "XMR $action $json")
         if (action == "screenShot") screenshot?.invoke()?.let { Mobile.submitScreenshot(it) }
         push?.invoke("window.xiboPlayer && xiboPlayer.onXmr(${JSONObject.quote(action)}, $json)")
+    }
+
+    override fun onPower(json: String) {
+        val ctx = appCtx ?: return
+        val error = Power.set(ctx, JSONObject(json).optBoolean("on", true)) ?: return
+        try {
+            Mobile.reportFault(1004, error) // shows in the CMS display's faults
+        } catch (e: Exception) {
+            Log.w(TAG, "reportFault failed", e)
+        }
     }
 
     override fun onLog(line: String) {
