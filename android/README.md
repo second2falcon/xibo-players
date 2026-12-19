@@ -95,7 +95,8 @@ adb shell wm density reset
 adb shell wm overscan reset   # older Android only; an error on newer versions is fine
 adb shell wm user-rotation free
 adb shell settings put system user_rotation 0
-adb shell dpm remove-active-admin io.github.second2falcon.openplayer/.PowerAdmin
+# TV power admin: Android only lets you remove it in Settings > Security > Device admin apps
+# (dpm remove-active-admin is refused for non-test apps); it must be off before uninstalling.
 adb shell appops set io.github.second2falcon.openplayer SYSTEM_ALERT_WINDOW default
 adb reboot
 ```
