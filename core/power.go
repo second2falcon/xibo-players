@@ -77,9 +77,10 @@ type powerOverride struct {
 }
 
 type powerFile struct {
-	Override *powerOverride `json:"override"`
-	Hours    string         `json:"hours"` // last operatingHours setting, for a boot without the CMS
-	Tick     time.Time      `json:"tick"`  // scheduled commands up to here have been applied
+	Override *powerOverride    `json:"override"`
+	Hours    string            `json:"hours"`    // last operatingHours setting, for a boot without the CMS
+	Commands map[string]string `json:"commands"` // last command codes -> strings, same reason
+	Tick     time.Time         `json:"tick"`     // scheduled commands up to here have been applied
 }
 
 // updatePower re-evaluates the power state at now. cmd, if set, is a command run right now.
@@ -94,7 +95,7 @@ func (p *Player) updatePower(now time.Time, cmd *bool, reason string) {
 	}
 	st := p.power
 	if p.reg != nil && p.reg.Status == 0 {
-		st.Hours = p.reg.Settings["operatingHours"]
+		st.Hours, st.Commands = p.reg.Settings["operatingHours"], p.reg.Commands
 	}
 	hours := parseHours(st.Hours)
 	var open *bool
@@ -105,10 +106,10 @@ func (p *Player) updatePower(now time.Time, cmd *bool, reason string) {
 
 	// Scheduled commands due since the last tick; the latest one wins. Without a schedule yet
 	// (just booted) keep the tick, so a command missed while rebooting still runs.
-	if p.schedule != nil && p.reg != nil {
+	if p.schedule != nil {
 		var last time.Time
 		for _, c := range p.schedule.Commands {
-			if on, ok := tvCommand(p.reg.Commands[c.Code]); ok && c.At.After(st.Tick) && !c.At.After(now) && !c.At.Before(last) {
+			if on, ok := tvCommand(st.Commands[c.Code]); ok && c.At.After(st.Tick) && !c.At.After(now) && !c.At.Before(last) {
 				last = c.At
 				st.Override = &powerOverride{on, open, "scheduled command " + c.Code}
 			}
@@ -149,6 +150,8 @@ func (p *Player) runCommand(code string) {
 	s := ""
 	if p.reg != nil {
 		s = p.reg.Commands[code]
+	} else if p.power != nil {
+		s = p.power.Commands[code]
 	}
 	p.mu.Unlock()
 	if on, ok := tvCommand(s); ok {

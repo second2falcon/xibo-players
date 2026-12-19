@@ -34,7 +34,7 @@ func TestPower(t *testing.T) {
 	p.schedule = &Schedule{Commands: []ScheduledCommand{{day("12:00"), "TVOFF"}, {day("12:00"), "REBOOT"}}}
 	check("11:59", `{"on":true,"reason":"operating hours"}`)
 	check("12:00", `{"on":false,"reason":"scheduled command TVOFF"}`)
-	p = newPlayer()
+	p = &Player{Cfg: Config{LibraryDir: dir}, Emit: p.Emit} // offline reboot: no registration, saved state only
 	check("13:00", `{"on":false,"reason":"scheduled command TVOFF"}`)
 	check("19:00", `{"on":false,"reason":"operating hours"}`)
 
