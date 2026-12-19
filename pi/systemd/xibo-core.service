@@ -1,7 +1,8 @@
 [Unit]
 Description=Xibo player core (XMDS, XMR, downloads, local file server)
-Wants=network-online.target
-After=network-online.target time-sync.target
+# No network-online wait: the core retries the CMS itself and plays the last saved schedule
+# meanwhile, so an offline boot does not sit on a black screen for the wait-online timeout.
+After=time-sync.target
 
 # After 5 crashes in 10 min, report a fault to the CMS and retry after a pause.
 StartLimitIntervalSec=600
