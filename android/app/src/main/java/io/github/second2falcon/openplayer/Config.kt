@@ -22,6 +22,11 @@ class Config(private val ctx: Context) {
         get() = prefs.getString("displayName", Build.MODEL)!!
         set(v) = prefs.edit().putString("displayName", v.trim()).apply()
 
+    /** Last screen rotation the CMS asked for (0/90/180/270), so the player boots rotated even offline. */
+    var rotation: Int
+        get() = prefs.getInt("rotation", 0)
+        set(v) = prefs.edit().putInt("rotation", v).apply()
+
     val isConfigured get() = cmsUrl.isNotEmpty() && serverKey.isNotEmpty()
 
     /** 40 hex chars like Electron's machine-id based key; generated once and kept. */
