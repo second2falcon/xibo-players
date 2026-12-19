@@ -53,6 +53,11 @@ enter the code, and the player connects by itself (it uses Xibo's hosted activat
 auth.signlicence.co.uk, like the official players). Entering the address and key by hand still works on the
 same screen. Press Menu on the remote to reopen it.
 
+## Offline
+
+If the CMS is unreachable after a reboot or a crash, the player keeps playing the last schedule it
+received, from the media already on the stick. The status line shows the CMS error until it connects again.
+
 ## Picture sharpness: 720p vs 1080p
 
 Many sticks send 1080p to the TV but draw apps on a 1280x720 canvas and stretch it. The player's WebView draws
