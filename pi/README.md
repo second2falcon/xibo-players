@@ -49,6 +49,11 @@ Displays → Add Display (needs internet, Xibo's code service). Otherwise author
 If the core or the browser crashes 5 times in 10 minutes, `xibo-player-fault@.service` records a fault
 (5100 core, 5101 browser) that shows on the display in the CMS for an hour, then restarts the unit after a minute.
 
+If the CMS is unreachable after a reboot or restart, the player keeps playing the last schedule it
+received, from the media already in the library. Note the Pi 3B has no real-time clock: offline, Pi OS
+starts from the last saved time (`fake-hwclock`), so date-limited schedules may pick the wrong layout
+until the network time is back.
+
 The installer also turns off console blanking, the boot splash and cursor, and adds zram swap
 if the image has no swap.
 
